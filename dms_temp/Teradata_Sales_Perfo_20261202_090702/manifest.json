@@ -1,0 +1,20 @@
+{
+  "run_id": "Teradata_Sales_Perfo_20261202_090702",
+  "zip_name": "Teradata_Sales_Perfo.zip",
+  "input_kind": "single file",
+  "created_utc": "2026-12-02T09:07:04.680684+00:00",
+  "repo": "ELANSURIYAA/Hana_BQ_DMS",
+  "branch": "main",
+  "temp_folder": "dms_temp",
+  "output_folder": "dms_output/sp",
+  "files": [
+    {
+      "source_path": "Teradata_Sales_Perfo.txt",
+      "github_path": "dms_temp/Teradata_Sales_Perfo_20261202_090702/extracted/Teradata_Sales_Perfo.txt",
+      "size_bytes": 6206,
+      "base_name": "Teradata_Sales_Perfo",
+      "steps": {}
+    }
+  ],
+  "skipped": []
+}
