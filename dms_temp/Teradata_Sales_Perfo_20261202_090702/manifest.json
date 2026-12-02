@@ -13,8 +13,34 @@
       "github_path": "dms_temp/Teradata_Sales_Perfo_20261202_090702/extracted/Teradata_Sales_Perfo.txt",
       "size_bytes": 6206,
       "base_name": "Teradata_Sales_Perfo",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_Teradata_Sales_Perfo.md",
+          "output_path": "dms_output/sp/Document_Teradata_Sales_Perfo.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_Teradata_Sales_Perfo.md",
+          "aava_execution_id": "9fad4346-f029-40d6-8d2f-f2e95f7a4ccb",
+          "api_cost_usd": 0.0,
+          "seconds": 84.1,
+          "error": null
+        }
+      }
     }
   ],
-  "skipped": []
+  "skipped": [],
+  "steps_config": {
+    "documentation": {
+      "agent_id": "59258",
+      "agent_input_name": "Input_string_true",
+      "agent_placeholders": [
+        "Input_string_true"
+      ],
+      "output_folder": "dms_output/sp",
+      "output_file_prefix": "Document_",
+      "output_extension": ".md",
+      "extra_inputs": {},
+      "chain_inputs": {},
+      "last_run_utc": "2026-12-02T09:08:39.265813+00:00"
+    }
+  }
 }
