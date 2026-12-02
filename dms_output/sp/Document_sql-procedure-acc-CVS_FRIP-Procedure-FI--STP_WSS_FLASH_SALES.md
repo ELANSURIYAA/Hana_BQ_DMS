@@ -1,6 +1,6 @@
 <div style="border:1px solid #d0d7de;border-radius:6px;overflow:hidden;font-family:Arial,sans-serif;width:100%;margin-bottom:15px;">
     <div style="background:#1f4e79;color:white;padding:10px;font-size:16px;font-weight:bold;">
-        SAP BW HANA Asset Documentation
+        SAP BW HANA Asset Documentation - STP_WSS_FLASH_SALES
     </div>
     <table style="border-collapse:collapse;width:100%;">
         <tr>
@@ -13,22 +13,22 @@
         </tr>
         <tr>
             <td style="padding:8px;border:1px solid #ddd;background:#f5f5f5;"><b>Description</b></td>
-            <td style="padding:8px;border:1px solid #ddd;">This procedure takes a weekly snapshot of CAR data every Monday at 5am for CVS FRIP Flash Sales reporting</td>
+            <td style="padding:8px;border:1px solid #ddd;">This SQLScript procedure takes a weekly snapshot of CAR financial flash sales data every Monday at 5am, capturing front store and pharmacy sales metrics for the prior business week to support weekly flash sales reporting and analysis.</td>
         </tr>
     </table>
 </div>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">1. Overview of Program</h3>
 
-The STP_WSS_FLASH_SALES SQLScript procedure is designed to capture weekly snapshot data from the CVS FRIP financial flash sales composite view and load it into a persistent table for historical reporting and analysis. The procedure executes every Monday at 5am to extract the prior week's retail store sales data including front store and pharmacy metrics, applying dynamic date and timestamp filters to ensure complete and accurate weekly data capture.
+The STP_WSS_FLASH_SALES procedure is designed to capture weekly snapshot data from the CVS FRIP financial flash sales composite view into a persistent table for historical tracking and reporting. The procedure executes every Monday at 5am to extract the prior business week's front store and pharmacy sales data, including sales amounts, units, prescriptions, and organizational hierarchy information, enabling weekly flash sales analysis and comparison across retail stores.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">2. Code Structure and Design</h3>
 
-<b>Structure:</b> The procedure follows a three-phase execution pattern: variable declaration and initialization with dynamic date calculations based on current weekday, deletion of existing data from the target table to prevent duplicates, and insertion of filtered weekly data from the source calculation view using placeholder parameters. The logic dynamically calculates the week ending date range and update timestamp boundaries to capture exactly seven days of business week data per store.
+<b>Structure:</b> The procedure follows a sequential logic flow that calculates date ranges and timestamps based on the current execution date, deletes existing data from the target table, and inserts fresh weekly snapshot data from the source calculation view using dynamically computed input parameters. The logic includes extensive date arithmetic to determine the correct business week boundaries and update timestamp ranges to capture only the relevant validation window data.
 
-<b>Key Components:</b> The primary components include the SQLScript stored procedure STP_WSS_FLASH_SALES, the source HANA Calculation View CV_COMP_FIN_FLASH located in the CVS_FRIP.Composite.FI package, the target persistent table TBL_WSS_FLASH_SALES in the CVS_FRIP schema, four input placeholder parameters for date and timestamp filtering (IP_WEEK_ENDING_TO, IP_WEEK_ENDING_FROM, IP_UPD_TIMESTAMP_FROM, IP_UPD_TIMESTAMP_TO), and session-based metadata capture using CURRENT_TIMESTAMP and SESSION_USER functions.
+<b>Key Components:</b> The primary components include the SQLScript stored procedure STP_WSS_FLASH_SALES, the source HANA Calculation View CV_COMP_FIN_FLASH from the CVS_FRIP.Composite.FI package, the target table TBL_WSS_FLASH_SALES, and four input placeholder parameters (IP_WEEK_ENDING_TO, IP_WEEK_ENDING_FROM, IP_UPD_TIMESTAMP_FROM, IP_UPD_TIMESTAMP_TO) that filter the source view. The procedure uses DECLARE statements for variable initialization, date manipulation functions (WEEKDAY, ADD_DAYS, TO_DATE), and a DELETE-INSERT pattern for data refresh.
 
-<b>Dependencies & Performance:</b> The procedure depends on the _SYS_BIC schema for accessing the calculation view CV_COMP_FIN_FLASH and uses SQL SECURITY DEFINER mode with default schema CVS_FRIP. Performance optimization includes a full DELETE operation before INSERT to maintain data integrity, dynamic timestamp range expansion to 23:00:00 to capture late-arriving transactions that were previously missed due to GMT/local time zone differences, and placeholder parameter passing to leverage calculation view optimization. The procedure addresses a critical data completeness issue where stores were missing one or two days of data due to overly restrictive timestamp filtering, which has been resolved by widening the timestamp window while maintaining the correct week-ending date boundaries.
+<b>Dependencies & Performance:</b> The procedure depends on the _SYS_BIC schema for accessing the CV_COMP_FIN_FLASH calculation view and requires SQL SECURITY DEFINER privileges with a default schema of CVS_FRIP. Performance is optimized through the use of placeholder parameters that push filter conditions down to the calculation view layer, enabling efficient data extraction for only the target business week. The procedure includes extensive inline comments documenting timezone conversion logic (GMT to local time) and validation timing windows (4:05am and 5:15am validation jobs) to ensure complete data capture without duplication from subsequent validation runs.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">3. Data Flow and Processing Logic</h3>
 
@@ -39,42 +39,38 @@ START
 </div>
 <div style="grid-column:2; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:3; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Declare and Initialize Variables
+Declare Variables and Initialize Current Date
 </div>
 <div style="grid-column:4; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Get Current Date
+Calculate Weekday Adjustment (V_ADJ)
 </div>
 <div style="grid-column:6; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:7; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Calculate Weekday Adjustment
+Compute Week Ending From and To Dates
 </div>
 <div style="grid-column:7; grid-row:2; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:7; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Calculate Week Ending Date Range
+Compute Update Timestamp From and To Values
 </div>
 <div style="grid-column:6; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:5; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Calculate Update Timestamp Range
+Delete Existing Data from TBL_WSS_FLASH_SALES
 </div>
 <div style="grid-column:4; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:3; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Delete Existing Data from Target Table
+Query CV_COMP_FIN_FLASH with Placeholder Parameters
 </div>
-<div style="grid-column:3; grid-row:4; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:3; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Query CV_COMP_FIN_FLASH with Placeholders
-</div>
-<div style="grid-column:4; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:5; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+<div style="grid-column:2; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
+<div style="grid-column:1; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
 Insert Data into TBL_WSS_FLASH_SALES
 </div>
-<div style="grid-column:6; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:7; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+<div style="grid-column:1; grid-row:4; text-align:center; line-height:10px;">|<br>v</div>
+<div style="grid-column:1; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
 Log Execution Parameters
 </div>
-<div style="grid-column:8; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:9; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+<div style="grid-column:2; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
+<div style="grid-column:3; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
 END
 </div>
 </div>
@@ -95,378 +91,378 @@ END
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Client identifier</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - SAP Client ID</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Retail store identifier</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Retail Store Identifier</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">PRCTR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">PRCTR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Profit center</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Profit Center</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Business day date</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Business Day Date</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZWEEK</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZWEEK</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Week number</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Week Number</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">ZRYEAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">ZRYEAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Retail year</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Fiscal Year</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">ZRPERIOD</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">ZRPERIOD</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Retail period</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Fiscal Period</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">ZRYRP</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">ZRYRP</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Retail year period</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Fiscal Year Period</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_WEEK_ENDING_DATE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_WEEK_ENDING_DATE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Calculated week ending date</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Calendar Week Ending Date</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_COMP_WK</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_COMP_WK</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Front store comp week flag</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Front Store Comparable Week Flag</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_COMP_WK</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_COMP_WK</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Pharmacy comp week flag</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy Comparable Week Flag</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">EMERG_MKT_IND</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">EMERG_MKT_IND</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Emerging market indicator</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Emerging Market Indicator</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">REP_MKT_CODE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">REP_MKT_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Reporting market code</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Reporting Market Code</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">REP_MKT_DESC</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">REP_MKT_DESC</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Reporting market description</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Reporting Market Description</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FLAG</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FLAG</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Calculated comp flag</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Calculated Comparable Flag</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">DIVISION_CODE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">DIVISION_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Division code</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Division Code</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">DIVISION_DESC</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">DIVISION_DESC</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Division description</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Division Description</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">REGION_CODE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">REGION_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Region code</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Region Code</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">REGION_DESC</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">REGION_DESC</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Region description</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Region Description</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">DISTRICT_CODE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">DISTRICT_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - District code</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - District Code</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">DISTRICT_DESC</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">DISTRICT_DESC</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - District description</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - District Description</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_DIVISION_CODE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_DIVISION_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Pharmacy division code (Rx ARD Realignment)</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy Division Code (Rx ARD Realignment)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_AREA_CODE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_AREA_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Pharmacy area code (Rx ARD Realignment)</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy Area Code (Rx ARD Realignment)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_REGION_CODE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_REGION_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Pharmacy region code (Rx ARD Realignment)</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy Region Code (Rx ARD Realignment)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_DISTRICT_CODE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_DISTRICT_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Pharmacy district code (Rx ARD Realignment)</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy District Code (Rx ARD Realignment)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">ZRWENDDATE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">ZRWENDDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Retail week end date</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Fiscal Week End Date</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">ZRWSTRTDATE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">ZRWSTRTDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Retail week start date</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Fiscal Week Start Date</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_WEEK_NUMBER</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_WEEK_NUMBER</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Calendar week number</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Calendar Week Number</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CITY</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CITY</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Store city</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Store City</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">STATE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">STATE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Store state</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Store State</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_SALESAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Front store sales amount</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Front Store Sales Amount</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Reduction amount</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Reduction Amount</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_SALESAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Pharmacy sales amount</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy Sales Amount</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_UNITS</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Calculated front store units</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Calculated Front Store Units</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_NS</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Calculated Rx count >= 84 new scripts</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Calculated Pharmacy Count Greater or Equal 84 New Scripts</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_RE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Calculated Rx count >= 84 refills</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Calculated Pharmacy Count Greater or Equal 84 Refills</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_SCRIPTS_90AS3</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_SCRIPTS_90AS3</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Calculated scripts 90 as 3</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Calculated Scripts 90 Day as 3</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Calculated Rx count new scripts</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Calculated Pharmacy Count New Scripts</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_RE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Calculated Rx count refills</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Calculated Pharmacy Count Refills</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">EMP_REDUCTIONAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">EMP_REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Employee reduction amount</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Employee Reduction Amount</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">PROFIT_CENTER_TEXT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">PROFIT_CENTER_TEXT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Profit center text description</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Profit Center Text Description</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_OPEN_DAT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_OPEN_DAT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Front store open date</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Front Store Open Date</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_OPEN_DAT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_OPEN_DAT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Pharmacy open date</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy Open Date</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Pharmacy update timestamp</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy Update Timestamp</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Front store update timestamp</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Front Store Update Timestamp</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">SCRIPTS_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">SCRIPTS_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Scripts update timestamp</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Scripts Update Timestamp</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - General update timestamp</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - General Update Timestamp</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">SNAPSHOT_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">System Function</td>
 <td style="padding:8px;border:1px solid #ddd;">CURRENT_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">Derived - System-generated timestamp at procedure execution</td>
+<td style="padding:8px;border:1px solid #ddd;">System-generated - Captures the exact timestamp when the snapshot is taken</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CREATED_BY</td>
 <td style="padding:8px;border:1px solid #ddd;">System Function</td>
 <td style="padding:8px;border:1px solid #ddd;">SESSION_USER</td>
-<td style="padding:8px;border:1px solid #ddd;">Derived - Session user executing the procedure</td>
+<td style="padding:8px;border:1px solid #ddd;">System-generated - Captures the database user executing the procedure</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">TRANSCURRENCY</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">TRANSCURRENCY</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Transaction currency</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Transaction Currency</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">AREA_CODE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">AREA_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Area code</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Area Code (Added 5/21/2020)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">AREA_DESC</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">AREA_DESC</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Area description</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Area Description (Added 5/21/2020)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - COVID amount (added for COVID AB reporting)</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - COVID Amount (Added 2/9/2022 for COVID AB)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">TBL_WSS_FLASH_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Calculated COVID units (added for COVID AB reporting)</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Calculated COVID Units (Added 2/9/2022 for COVID AB)</td>
 </tr>
 </table>
 
@@ -479,7 +475,7 @@ END
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Number of Objects/Nodes</td>
-<td style="padding:8px;border:1px solid #ddd;">3 (1 SQLScript procedure, 1 source Calculation View, 1 target table)</td>
+<td style="padding:8px;border:1px solid #ddd;">2 (1 SQLScript Procedure, 1 Calculation View)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Sources Used</td>
@@ -487,39 +483,39 @@ END
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Joins</td>
-<td style="padding:8px;border:1px solid #ddd;">0 (No explicit joins in procedure; joins handled within source Calculation View)</td>
+<td style="padding:8px;border:1px solid #ddd;">0 (No explicit joins in procedure; joins may exist within the source Calculation View)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Temporary/Cached Data</td>
-<td style="padding:8px;border:1px solid #ddd;">0 (No intermediate tables or temp structures)</td>
+<td style="padding:8px;border:1px solid #ddd;">0 (Direct INSERT from source view to target table)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Aggregate Functions</td>
-<td style="padding:8px;border:1px solid #ddd;">0 (No aggregation in procedure; aggregation handled in source view)</td>
+<td style="padding:8px;border:1px solid #ddd;">0 (No aggregation in procedure; aggregation handled in source Calculation View)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Manipulation</td>
-<td style="padding:8px;border:1px solid #ddd;">7 (Variable declarations, date calculations using WEEKDAY, ADD_DAYS, TO_DATE, TO_DECIMAL, REPLACE, TO_CHAR functions, DELETE operation, INSERT operation)</td>
+<td style="padding:8px;border:1px solid #ddd;">7 (Variable declarations, date calculations using WEEKDAY/ADD_DAYS/TO_DATE/TO_DECIMAL/REPLACE, DELETE operation, INSERT operation)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Conditional Logic</td>
-<td style="padding:8px;border:1px solid #ddd;">0 (No IF/CASE statements; logic is linear with dynamic parameter calculation)</td>
+<td style="padding:8px;border:1px solid #ddd;">0 (No IF/CASE statements; logic is sequential)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Workflow Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Low - Sequential execution: declare variables → calculate dates → delete data → insert data → log results</td>
+<td style="padding:8px;border:1px solid #ddd;">3 steps (Calculate date/timestamp parameters, Delete existing data, Insert new data)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Performance Considerations</td>
-<td style="padding:8px;border:1px solid #ddd;">Full DELETE before INSERT strategy ensures no duplicates; placeholder parameters enable calculation view optimization; timestamp range widened to 23:00:00 to capture late-arriving GMT transactions; scheduled execution at 5am Monday aligns with validation job completion</td>
+<td style="padding:8px;border:1px solid #ddd;">Placeholder parameters enable filter pushdown to Calculation View for efficient data extraction; DELETE-INSERT pattern ensures clean weekly snapshots; scheduled execution at 5am Monday minimizes user impact</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Volume Handling</td>
-<td style="padding:8px;border:1px solid #ddd;">Weekly snapshot processing - 7 days of data per store across all CVS retail locations; volume depends on number of active stores</td>
+<td style="padding:8px;border:1px solid #ddd;">Weekly snapshot of 7 days of data per store across all retail locations (volume dependent on number of active stores)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Dependency Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Medium - Depends on _SYS_BIC schema access, CV_COMP_FIN_FLASH Calculation View availability, placeholder parameter support, and scheduled execution timing aligned with upstream validation jobs (4:05am validation, 5:15am legacy/FRIP runs)</td>
+<td style="padding:8px;border:1px solid #ddd;">Dependencies on _SYS_BIC schema for Calculation View access, CVS_FRIP schema for target table, and HANA system functions (CURRENT_DATE, CURRENT_TIMESTAMP, SESSION_USER, WEEKDAY, ADD_DAYS, TO_DATE, TO_DECIMAL, REPLACE)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Overall Complexity Score</td>
@@ -536,23 +532,28 @@ END
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CITY</td>
-<td style="padding:8px;border:1px solid #ddd;">Location Data - Store city location</td>
+<td style="padding:8px;border:1px solid #ddd;">PII - Geographic Location Data</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">STATE</td>
-<td style="padding:8px;border:1px solid #ddd;">Location Data - Store state location</td>
+<td style="padding:8px;border:1px solid #ddd;">PII - Geographic Location Data</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
+<td style="padding:8px;border:1px solid #ddd;">PII - Store Identifier (can be linked to specific location)</td>
 </tr>
 </table>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">7. Key Outputs</h3>
 
 <ul>
-<li>The procedure populates the TBL_WSS_FLASH_SALES table with a complete weekly snapshot of retail store performance metrics including front store sales amounts, pharmacy sales amounts, prescription counts, unit sales, and COVID-related metrics across all CVS retail locations.</li>
-<li>The output supports weekly flash sales reporting for CVS FRIP business stakeholders, enabling comparison of front store and pharmacy performance across organizational hierarchies (Division, Region, District, Area) and facilitating comp store analysis through FS_COMP_WK and RX_COMP_WK flags.</li>
-<li>The data is consumed by downstream reporting tools and legacy file generation processes that execute at 5:15am Monday, immediately following the procedure's 5am execution, ensuring timely availability of weekly performance data for executive dashboards and operational reporting.</li>
-<li>The procedure outputs a log record displaying the calculated week ending date, week starting date, and update timestamp range used for data extraction, providing audit trail and troubleshooting capability for data validation.</li>
+<li>The procedure outputs a complete weekly snapshot dataset stored in TBL_WSS_FLASH_SALES table containing 52 fields covering front store sales, pharmacy sales, prescription counts, organizational hierarchy, and COVID-related metrics for all retail stores.</li>
+<li>The snapshot captures seven days of business week data per store, enabling week-over-week flash sales analysis, comparable store performance tracking, and executive reporting on front store and pharmacy revenue trends.</li>
+<li>The output supports weekly flash sales reporting requirements for CVS FRIP business stakeholders, providing a historical record of sales performance aligned with business week boundaries and fiscal calendar periods.</li>
+<li>The data is consumed by downstream reporting tools and analytics platforms that require stable, point-in-time snapshots of weekly sales performance rather than real-time transactional data.</li>
+<li>The procedure generates audit fields (SNAPSHOT_TIMESTAMP, CREATED_BY) that track when each snapshot was created and by which database user, supporting data lineage and troubleshooting requirements.</li>
 </ul>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">8. API Cost Calculations</h3>
 
-API COST : 0.4850 USD
+API COST : 0.0000 USD
