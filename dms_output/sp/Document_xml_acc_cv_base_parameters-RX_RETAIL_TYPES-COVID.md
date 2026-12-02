@@ -20,15 +20,15 @@
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">1. Overview of Program</h3>
 
-CV_BASE_PARAMETERS is a HANA Calculation View of type DIMENSION that serves as a base view for the Parameters table ZTFIRP_FLASH_PRM. The view provides a projection layer to expose parameter configuration data including parameter names and their low/high character value ranges for consumption by downstream analytics and reporting processes.
+CV_BASE_PARAMETERS is a HANA Calculation View of type DIMENSION that provides a projection layer over the ZTFIRP_FLASH_PRM database table. This view exposes parameter configuration data including parameter names and their low/high character values for consumption by downstream analytical processes.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">2. Code Structure and Design</h3>
 
-<b>Structure:</b> The calculation view follows a simple tree-based structure with a single Projection node that reads directly from the source table ZTFIRP_FLASH_PRM in the SAPABAP1 schema and exposes four attributes through the logical model output. The view is configured as an internal visibility dimension view with cross-client data access and translation relevance enabled.
+<b>Structure:</b> The calculation view follows a simple single-node architecture with one Projection node (Projection_1) that reads directly from the base table ZTFIRP_FLASH_PRM in the SAPABAP1 schema and outputs four attributes to the logical model.
 
-<b>Key Components:</b> The asset consists of one Data Source (ZTFIRP_FLASH_PRM database table), one Projection View node (Projection_1) that performs field-level mapping, and a Logical Model that defines four output attributes (MANDT, PARAM_NAME, LOW_CHAR, HIGH_CHAR) with no calculated attributes, measures, or hierarchies.
+<b>Key Components:</b> The view contains one Projection calculation view node that maps source table columns to target attributes, a base data source (ZTFIRP_FLASH_PRM table), and a logical model defining four dimension attributes (MANDT, PARAM_NAME, LOW_CHAR, HIGH_CHAR) with no measures, calculated attributes, or hierarchies.
 
-<b>Dependencies & Performance:</b> The view has a direct dependency on the SAPABAP1 schema and the ZTFIRP_FLASH_PRM table, with no external function modules, variables, or complex joins. Performance is optimized through a simple projection operation with direct attribute mapping and no aggregation or calculation overhead, leveraging the HANA Column Engine for efficient data retrieval.
+<b>Dependencies & Performance:</b> The view has a direct dependency on the SAPABAP1.ZTFIRP_FLASH_PRM table and is configured as a cross-client view with SQL execution not enforced, allowing the HANA Calculation Engine to optimize query execution; no partitioning, indexing strategy, or delta mechanism is defined at the view level.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">3. Data Flow and Processing Logic</h3>
 
@@ -43,14 +43,10 @@ Projection_1 Node
 </div>
 <div style="grid-column:4; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Field Mapping
+Logical Model Output
 </div>
 <div style="grid-column:6; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:7; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Logical Model Output
-</div>
-<div style="grid-column:8; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:9; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
 END: CV_BASE_PARAMETERS Output
 </div>
 </div>
@@ -71,28 +67,28 @@ END: CV_BASE_PARAMETERS Output
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
 <td style="padding:8px;border:1px solid #ddd;">ZTFIRP_FLASH_PRM</td>
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1 to 1 mapping of Client field</td>
+<td style="padding:8px;border:1px solid #ddd;">1 to 1 mapping - Direct Assignment</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_PARAMETERS</td>
 <td style="padding:8px;border:1px solid #ddd;">PARAM_NAME</td>
 <td style="padding:8px;border:1px solid #ddd;">ZTFIRP_FLASH_PRM</td>
 <td style="padding:8px;border:1px solid #ddd;">PARAM_NAME</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1 to 1 mapping of Parameter Name field</td>
+<td style="padding:8px;border:1px solid #ddd;">1 to 1 mapping - Direct Assignment</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_PARAMETERS</td>
 <td style="padding:8px;border:1px solid #ddd;">LOW_CHAR</td>
 <td style="padding:8px;border:1px solid #ddd;">ZTFIRP_FLASH_PRM</td>
 <td style="padding:8px;border:1px solid #ddd;">PARAM_VALUE_LOW</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Source field PARAM_VALUE_LOW mapped to target field LOW_CHAR</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with column name transformation from PARAM_VALUE_LOW to LOW_CHAR</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_PARAMETERS</td>
 <td style="padding:8px;border:1px solid #ddd;">HIGH_CHAR</td>
 <td style="padding:8px;border:1px solid #ddd;">ZTFIRP_FLASH_PRM</td>
 <td style="padding:8px;border:1px solid #ddd;">PARAM_VALUE_HIGH</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Source field PARAM_VALUE_HIGH mapped to target field HIGH_CHAR</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with column name transformation from PARAM_VALUE_HIGH to HIGH_CHAR</td>
 </tr>
 </table>
 
@@ -125,7 +121,7 @@ END: CV_BASE_PARAMETERS Output
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Manipulation</td>
-<td style="padding:8px;border:1px solid #ddd;">4 field mappings in Projection node</td>
+<td style="padding:8px;border:1px solid #ddd;">4 column mappings with 2 column name transformations</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Conditional Logic</td>
@@ -133,19 +129,19 @@ END: CV_BASE_PARAMETERS Output
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Workflow Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Simple single-node projection workflow</td>
+<td style="padding:8px;border:1px solid #ddd;">Single-tier projection with no nested views or chained dependencies</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Performance Considerations</td>
-<td style="padding:8px;border:1px solid #ddd;">Column Engine usage, no aggregation overhead, direct table access with simple projection</td>
+<td style="padding:8px;border:1px solid #ddd;">Cross-client access enabled, SQL execution not enforced (Calculation Engine optimization allowed), no explicit partitioning or indexing defined</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Volume Handling</td>
-<td style="padding:8px;border:1px solid #ddd;">Not specified in asset</td>
+<td style="padding:8px;border:1px solid #ddd;">Not specified in view definition</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Dependency Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Single dependency on SAPABAP1.ZTFIRP_FLASH_PRM table, no external routines or variables</td>
+<td style="padding:8px;border:1px solid #ddd;">Single dependency on SAPABAP1 schema table, no external routines or variables</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Overall Complexity Score</td>
@@ -155,14 +151,22 @@ END: CV_BASE_PARAMETERS Output
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">6. Sensitive and Privacy Data Assessment</h3>
 
-No sensitive data found
+<table style="border-collapse:collapse;width:100%;margin-bottom:15px;">
+<tr>
+<th style="padding:8px;border:1px solid #ddd;background:#1f4e79;color:white;text-align:left;">Field Name</th>
+<th style="padding:8px;border:1px solid #ddd;background:#1f4e79;color:white;text-align:left;">Sensitive Classification</th>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;" colspan="2">No sensitive data found</td>
+</tr>
+</table>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">7. Key Outputs</h3>
 
 <ul>
-<li>The calculation view outputs a dimension dataset containing four attributes: MANDT (Client), PARAM_NAME (Parameter Name), LOW_CHAR (Low value of character data type), and HIGH_CHAR (High value of character data type).</li>
-<li>The output supports parameter-driven configuration management and enables downstream analytics to reference parameter ranges for business logic execution and reporting filters.</li>
-<li>The view can be consumed through SAP Analytics Cloud, BusinessObjects, BEx Analyzer, Analysis for Office, or direct SQL/OData/CDS access from HANA-based applications requiring parameter configuration data.</li>
+<li>The calculation view outputs four dimension attributes: MANDT (Client), PARAM_NAME (Parameter Name), LOW_CHAR (Low value of character data type), and HIGH_CHAR (High value of character data type).</li>
+<li>This output serves as a reusable parameter configuration layer that can be consumed by other calculation views, analytical views, or reporting tools to retrieve parameter settings for business logic execution.</li>
+<li>The view is marked as internal visibility and can be consumed through direct SQL queries, embedded in composite calculation views, or referenced by HANA-based analytical applications requiring parameter-driven logic.</li>
 </ul>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">8. API Cost Calculations</h3>
