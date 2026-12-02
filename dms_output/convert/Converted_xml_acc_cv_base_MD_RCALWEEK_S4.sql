@@ -1,0 +1,23 @@
+-- CV_BASE_MD_RCALWEEK_S4.sql
+
+CREATE OR REPLACE VIEW `dataset.CV_BASE_MD_RCALWEEK_S4`
+OPTIONS (
+  description = 'Base View for  ZTFIGL_RCALWEEK - Retail Calendar Week Master Data'
+)
+AS
+SELECT
+  RCLNT,
+  ZZWEEK,
+  ZCALYRP,
+  ZRYEAR,
+  ZRPERIOD,
+  ZRYRP,
+  ZRYRQTR,
+  ZRWSTRTDATE,
+  ZRWENDDATE
+FROM
+  `SAP_S4.ZTFIGL_RCALWEEK`
+WHERE
+  RCLNT IN ('120', '200');
+
+-- API Cost: 0.00 dollars
