@@ -1,6 +1,6 @@
 <div style="border:1px solid #d0d7de;border-radius:6px;overflow:hidden;font-family:Arial,sans-serif;width:100%;margin-bottom:15px;">
     <div style="background:#1f4e79;color:white;padding:10px;font-size:16px;font-weight:bold;">
-    CV_COMP_FLASH_SALES - Calculation View Documentation
+        SAP BW HANA Calculation View Documentation - CV_COMP_FLASH_SALES
     </div>
     <table style="border-collapse:collapse;width:100%;">
         <tr>
@@ -20,15 +20,15 @@
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">1. Overview of Program</h3>
 
-CV_COMP_FLASH_SALES is a HANA Calculation View designed to consolidate and aggregate flash sales data from multiple retail transaction sources including front store sales, pharmacy sales, prescription counts, employee discounts, and COVID-related sales. The view combines data from base calculation views CV_BASE_NAVIX, CV_BASE_TLOGF, CV_BASE_TLOGF_X, CV_BASE_TLOGF_COVID, and CV_BASE_PARAMETERS to provide a comprehensive daily retail store performance snapshot for reporting and analytics.
+CV_COMP_FLASH_SALES is a HANA Calculation View designed to consolidate and aggregate retail sales data from multiple sources including front store sales, prescription sales, employee discounts, flash sale discounts, and COVID-related sales. The view combines data from base transaction logs (TLOGF), extended transaction logs (TLOGF_X), and navigation index (NAVIX) tables to provide a comprehensive daily sales snapshot by retail store, supporting flash sales reporting and analysis for business decision-making.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">2. Code Structure and Design</h3>
 
-<b>Structure:</b> The calculation view follows a multi-layered architecture starting with 13 data sources that flow through 28 calculation nodes organized into Projection, Join, Union, and Aggregation layers, culminating in a final MERGED output node. The flow begins with base views for NAVIX (store/date master), TLOGF (transaction log), TLOGF_X (prescription scripts), TLOGF_COVID (COVID sales), and PARAMETERS (configuration values), which are filtered and joined based on retail type codes and discount type codes, then unified and aggregated by store and business day.
+<b>Structure:</b> The calculation view follows a multi-layered architecture starting with multiple Projection nodes that filter and transform data from base calculation views (CV_BASE_TLOGF, CV_BASE_TLOGF_X, CV_BASE_TLOGF_COVID, CV_BASE_NAVIX, CV_BASE_PARAMETERS), followed by Join nodes that combine sales data with parameter-driven retail type filters, a Union node that consolidates all sales streams, an Aggregation node that summarizes measures by store and date, and a final Join node that merges the aggregated data with the NAVIX dimension to ensure complete store-date coverage.
 
-<b>Key Components:</b> The view contains 6 Projection nodes (NAVIX, FS_SALES, FS_DISCOUNT, RX_SALES, SCRIPTS, EMP_DISCOUNT, COVID_SALES, and parameter filter nodes), 7 Join nodes (Join_1 through Join_6 plus MERGED) performing inner joins on MANDT/RETAILSTOREID/BUSINESSDAYDATE or type code matching, 1 Union node (Union_1) combining 6 input branches, 1 Aggregation node (COMBINE_DATA) with SUM/COUNT/MAX aggregations, and 6 calculated view attributes (CAL_FS_UNITS, CAL_RX_CNT_GE84_NS, CAL_RX_CNT_GE84_RE, CAL_RX_CNT_NS, CAL_RX_CNT_RE, CAL_CVD_UNITS) using COLUMN_ENGINE expressions with IF/IN logic.
+<b>Key Components:</b> The view contains 27 calculation nodes including 12 Projection nodes (NAVIX, FS_SALES, FS_DISCOUNT, RX_SALES, SCRIPTS, NAVIX_2, EMP_DISCOUNT, FS_RETAIL_TYPES, EMP_DISC_TYPES, RX_RETAIL_TYPES, FS_DISC_TYPES, COVID_SALES, RX_RETAIL_TYPES_COVID), 1 Projection node with calculated attributes (SCRIPT_KPIs with 6 calculated columns), 7 Join nodes (Join_1 through Join_6 and MERGED), 1 Union node (Union_1), and 1 Aggregation node (COMBINE_DATA). The view leverages 13 distinct data sources from the SAPCAR.CVS_FRIP.Base package, with CV_BASE_TLOGF referenced 4 times, CV_BASE_PARAMETERS referenced 4 times, and CV_BASE_NAVIX referenced 2 times.
 
-<b>Dependencies & Performance:</b> The view depends on 5 base calculation views (CV_BASE_NAVIX, CV_BASE_TLOGF, CV_BASE_TLOGF_X, CV_BASE_TLOGF_COVID, CV_BASE_PARAMETERS) from the SAPCAR.CVS_FRIP.Base package, utilizes COLUMN_ENGINE expression language for calculated attributes, applies single-value filters on RECORDQUALIFIER and PARAM_NAME fields to optimize data retrieval, and employs a TREE_BASED calculation scenario type with CUBE data category for aggregation performance, with cardinality settings (CN_1, C1_N) on joins to guide the optimizer.
+<b>Dependencies & Performance:</b> The view depends on base calculation views from the SAPCAR.CVS_FRIP.Base schema including CV_BASE_NAVIX, CV_BASE_TLOGF, CV_BASE_TLOGF_X, CV_BASE_TLOGF_COVID, and CV_BASE_PARAMETERS. Performance optimization is achieved through filter pushdown using SingleValueFilter on RECORDQUALIFIER (values 5 and 6) and PARAM_NAME fields, Inner Join cardinality specifications (CN_1 and C1_N), and aggregation at the COMBINE_DATA node with SUM and COUNT functions applied to 24 measures. The view uses COLUMN_ENGINE expression language for calculated attributes including conditional logic (IF/IN statements) for customer type classification and string-to-integer conversions, and employs a final Inner Join to ensure referential integrity between transactional data and the NAVIX master data.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">3. Data Flow and Processing Logic</h3>
 
@@ -43,111 +43,143 @@ NAVIX Projection
 </div>
 <div style="grid-column:4; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-START - CV_BASE_TLOGF
+CV_BASE_TLOGF - FS Sales
 </div>
 <div style="grid-column:6; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:7; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-FS_SALES Projection (RECORDQUALIFIER=5)
+FS_SALES Projection Filter RECORDQUALIFIER=5
 </div>
 <div style="grid-column:7; grid-row:2; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:7; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-START - CV_BASE_PARAMETERS
+CV_BASE_PARAMETERS - FS Retail Types
 </div>
 <div style="grid-column:6; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:5; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-FS_RETAIL_TYPES Projection
+FS_RETAIL_TYPES Projection Filter PARAM_NAME
 </div>
 <div style="grid-column:4; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:3; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Join_2 (FS_SALES + FS_RETAIL_TYPES)
+Join_2 Inner Join on RETAILTYPECODE
 </div>
 <div style="grid-column:3; grid-row:4; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:3; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-RX_SALES Projection (RECORDQUALIFIER=5)
+CV_BASE_TLOGF - RX Sales
 </div>
 <div style="grid-column:4; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-RX_RETAIL_TYPES Projection
+RX_SALES Projection Filter RECORDQUALIFIER=5
 </div>
 <div style="grid-column:6; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:7; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Join_4 (RX_SALES + RX_RETAIL_TYPES)
+CV_BASE_PARAMETERS - RX Retail Types
 </div>
 <div style="grid-column:7; grid-row:6; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:7; grid-row:7; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-START - CV_BASE_TLOGF_X
+RX_RETAIL_TYPES Projection Filter PARAM_NAME
 </div>
 <div style="grid-column:6; grid-row:7; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:5; grid-row:7; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-SCRIPTS Projection
+Join_4 Inner Join on RETAILTYPECODE
 </div>
 <div style="grid-column:4; grid-row:7; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:3; grid-row:7; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-NAVIX_2 Projection
+CV_BASE_TLOGF - FS Discount
 </div>
 <div style="grid-column:3; grid-row:8; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:3; grid-row:9; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Join_1 (SCRIPTS + NAVIX_2)
+FS_DISCOUNT Projection Filter RECORDQUALIFIER=6
 </div>
 <div style="grid-column:4; grid-row:9; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:9; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-SCRIPT_KPIs Projection with Calculated Attributes
+CV_BASE_PARAMETERS - FS Disc Types
 </div>
 <div style="grid-column:6; grid-row:9; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:7; grid-row:9; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-EMP_DISCOUNT Projection (RECORDQUALIFIER=6)
+FS_DISC_TYPES Projection Filter PARAM_NAME
 </div>
 <div style="grid-column:7; grid-row:10; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:7; grid-row:11; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-EMP_DISC_TYPES Projection
+Join_5 Inner Join on DISCTYPECODE
 </div>
 <div style="grid-column:6; grid-row:11; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:5; grid-row:11; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Join_3 (EMP_DISCOUNT + EMP_DISC_TYPES)
+CV_BASE_TLOGF - Emp Discount
 </div>
 <div style="grid-column:4; grid-row:11; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:3; grid-row:11; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-FS_DISCOUNT Projection (RECORDQUALIFIER=6)
+EMP_DISCOUNT Projection Filter RECORDQUALIFIER=6
 </div>
 <div style="grid-column:3; grid-row:12; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:3; grid-row:13; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-FS_DISC_TYPES Projection
+CV_BASE_PARAMETERS - Emp Disc Types
 </div>
 <div style="grid-column:4; grid-row:13; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:13; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Join_5 (FS_DISCOUNT + FS_DISC_TYPES)
+EMP_DISC_TYPES Projection Filter PARAM_NAME
 </div>
 <div style="grid-column:6; grid-row:13; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:7; grid-row:13; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-START - CV_BASE_TLOGF_COVID
+Join_3 Inner Join on DISCTYPECODE
 </div>
 <div style="grid-column:7; grid-row:14; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:7; grid-row:15; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-COVID_SALES Projection
+CV_BASE_TLOGF_X - Scripts
 </div>
 <div style="grid-column:6; grid-row:15; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:5; grid-row:15; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-RX_RETAIL_TYPES_COVID Projection
+SCRIPTS Projection
 </div>
 <div style="grid-column:4; grid-row:15; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:3; grid-row:15; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Join_6 (COVID_SALES + RX_RETAIL_TYPES_COVID)
+CV_BASE_NAVIX - NAVIX_2
 </div>
 <div style="grid-column:3; grid-row:16; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:3; grid-row:17; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Union_1 (6 branches combined)
+NAVIX_2 Projection
 </div>
 <div style="grid-column:4; grid-row:17; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:17; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-COMBINE_DATA Aggregation
+Join_1 Inner Join on Store/Date
 </div>
 <div style="grid-column:6; grid-row:17; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:7; grid-row:17; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-MERGED Join (NAVIX + COMBINE_DATA)
+SCRIPT_KPIs Projection with Calculated Attributes
 </div>
-<div style="grid-column:8; grid-row:17; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:9; grid-row:17; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-END - Output View
+<div style="grid-column:7; grid-row:18; text-align:center; line-height:10px;">|<br>v</div>
+<div style="grid-column:7; grid-row:19; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+CV_BASE_TLOGF_COVID - COVID Sales
+</div>
+<div style="grid-column:6; grid-row:19; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
+<div style="grid-column:5; grid-row:19; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+COVID_SALES Projection
+</div>
+<div style="grid-column:4; grid-row:19; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
+<div style="grid-column:3; grid-row:19; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+CV_BASE_PARAMETERS - RX Retail Types COVID
+</div>
+<div style="grid-column:3; grid-row:20; text-align:center; line-height:10px;">|<br>v</div>
+<div style="grid-column:3; grid-row:21; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+RX_RETAIL_TYPES_COVID Projection Filter
+</div>
+<div style="grid-column:4; grid-row:21; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
+<div style="grid-column:5; grid-row:21; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Join_6 Inner Join on RETAILTYPECODE
+</div>
+<div style="grid-column:6; grid-row:21; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
+<div style="grid-column:7; grid-row:21; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Union_1 Combine All Sales Streams
+</div>
+<div style="grid-column:7; grid-row:22; text-align:center; line-height:10px;">|<br>v</div>
+<div style="grid-column:7; grid-row:23; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+COMBINE_DATA Aggregation by Store/Date
+</div>
+<div style="grid-column:6; grid-row:23; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
+<div style="grid-column:5; grid-row:23; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+MERGED Final Join with NAVIX
+</div>
+<div style="grid-column:4; grid-row:23; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
+<div style="grid-column:3; grid-row:23; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+END - Output Aggregation View
 </div>
 </div>
 </div>
@@ -167,175 +199,175 @@ END - Output View
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_NAVIX</td>
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Client identifier from NAVIX base view</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Client field from NAVIX dimension</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_NAVIX</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Retail Store ID from NAVIX base view, join key</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Retail Store ID from NAVIX dimension, join key</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_NAVIX</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Business Day Date from NAVIX base view, join key</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Business Day Date from NAVIX dimension, join key</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">TRANSCURRENCY</td>
 <td style="padding:8px;border:1px solid #ddd;">COMBINE_DATA</td>
 <td style="padding:8px;border:1px solid #ddd;">TRANSCURRENCY</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Transaction currency from aggregated data</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Transaction Currency from aggregated data</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF (FS_SALES)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">SUM Aggregation - Front Store sales amount filtered by RECORDQUALIFIER=5 and joined with FS_RETAIL_TYPE_CODE parameters</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation SUM - Front Store Sales Amount filtered by RECORDQUALIFIER=5 and joined with FS_RETAIL_TYPE_CODE parameters</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF (FS_DISCOUNT)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">SUM Aggregation - Flash Sale discount amount filtered by RECORDQUALIFIER=6 and joined with FS_DISC_TYPE_CODE parameters</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation SUM - Flash Sale Discount Amount filtered by RECORDQUALIFIER=6 and joined with FS_DISC_TYPE_CODE parameters</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF (RX_SALES)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">SUM Aggregation - Pharmacy sales amount filtered by RECORDQUALIFIER=5 and joined with RX_RETAIL_TYPE_CODE parameters</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation SUM - Prescription Sales Amount filtered by RECORDQUALIFIER=5 and joined with RX_RETAIL_TYPE_CODE parameters</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">EMP_REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF (EMP_DISCOUNT)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">SUM Aggregation - Employee discount amount filtered by RECORDQUALIFIER=6 and joined with EMP_DISC_TYPE_CODE parameters</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation SUM - Employee Discount Amount filtered by RECORDQUALIFIER=6 and joined with EMP_DISC_TYPE_CODE parameters</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_COVID</td>
 <td style="padding:8px;border:1px solid #ddd;">SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">SUM Aggregation - COVID-related sales amount joined with RX_RETAIL_TYPE_CODE parameters</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation SUM - COVID Sales Amount joined with RX_RETAIL_TYPE_CODE parameters</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation COUNT - Prescription Count New Script from extended transaction log</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_REFILL</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_REFILL</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation COUNT - Prescription Count Refill from extended transaction log</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation COUNT - Prescription Count GE84 New Script from extended transaction log</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_RE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_RE</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation COUNT - Prescription Count GE84 Refill from extended transaction log</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation COUNT - Medicare Prescription GE84 New Script from extended transaction log</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_RE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_RE</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation COUNT - Medicare Prescription GE84 Refill from extended transaction log</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPT_KPIs)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_CUSTTYPE</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Attribute - IF(IN(ZZ_CUSTTYPE,'F','M','R'),1,IF(IN(ZZ_CUSTTYPE,'X','Y','Z'),-1,0)) to count flash sale units</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPT_KPIs)</td>
-<td style="padding:8px;border:1px solid #ddd;">WORKSTATIONID, ZZ_CUSTTYPE</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Attribute - IF(WORKSTATIONID='0000000555',IF(IN(ZZ_CUSTTYPE,'C'),1,IF(IN(ZZ_CUSTTYPE,'W'),-1,0)),0) to count COVID units</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPT_KPIs)</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Attribute - if(ZZ_RX_CNT_NS='',0,int(ZZ_RX_CNT_NS)) to convert empty string to 0 or integer</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPT_KPIs)</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_REFILL</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Attribute - if(ZZ_RX_CNT_REFILL='',0,int(ZZ_RX_CNT_REFILL)) to convert empty string to 0 or integer</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Column - IF(IN(ZZ_CUSTTYPE,'F','M','R'),1,IF(IN(ZZ_CUSTTYPE,'X','Y','Z'),-1,0)) - Flash Sale Units based on customer type, aggregated with SUM</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPT_KPIs)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Attribute - if(ZZ_RX_CNT_GE84_NS='',0,int(ZZ_RX_CNT_GE84_NS)) to convert empty string to 0 or integer</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Column - if(ZZ_RX_CNT_GE84_NS='',0,int(ZZ_RX_CNT_GE84_NS)) - String to Integer conversion with null handling, aggregated with SUM</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPT_KPIs)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Attribute - if(ZZ_RX_CNT_GE84_RE='',0,int(ZZ_RX_CNT_GE84_RE)) to convert empty string to 0 or integer</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Column - if(ZZ_RX_CNT_GE84_RE='',0,int(ZZ_RX_CNT_GE84_RE)) - String to Integer conversion with null handling, aggregated with SUM</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPTS)</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">COUNT Aggregation - Prescription count new scripts</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Column - if(ZZ_RX_CNT_NS='',0,int(ZZ_RX_CNT_NS)) - String to Integer conversion with null handling, aggregated with SUM</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_RE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_REFILL</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPTS)</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_REFILL</td>
-<td style="padding:8px;border:1px solid #ddd;">COUNT Aggregation - Prescription count refills</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Column - if(ZZ_RX_CNT_REFILL='',0,int(ZZ_RX_CNT_REFILL)) - String to Integer conversion with null handling, aggregated with SUM</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPTS)</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">COUNT Aggregation - Prescription count GE84 new scripts</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPTS)</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">COUNT Aggregation - Prescription count GE84 refills</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPTS)</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">COUNT Aggregation - Prescription MCRX GE84 new scripts</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">MERGED</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPTS)</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">COUNT Aggregation - Prescription MCRX GE84 refills</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_CUSTTYPE, WORKSTATIONID</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Column - IF(WORKSTATIONID='0000000555',IF(IN(ZZ_CUSTTYPE,'C'),1,IF(IN(ZZ_CUSTTYPE,'W'),-1,0)),0) - COVID Units based on workstation and customer type, aggregated with SUM</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF (FS_SALES)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">MAX Aggregation - Latest update timestamp for Front Store sales</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation MAX - Front Store Update Timestamp</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF (RX_SALES)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">MAX Aggregation - Latest update timestamp for Pharmacy sales</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation MAX - Prescription Update Timestamp</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">SCRIPTS_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X (SCRIPTS)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">MAX Aggregation - Latest update timestamp for prescription scripts</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation MAX - Scripts Update Timestamp</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">MERGED</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">Union_1</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Overall update timestamp from union of all sources</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation MAX - Overall Update Timestamp from all sources</td>
 </tr>
 </table>
 
@@ -348,47 +380,47 @@ END - Output View
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Number of Objects/Nodes</td>
-<td style="padding:8px;border:1px solid #ddd;">28 calculation nodes (16 Projection, 7 Join, 1 Union, 1 Aggregation, 1 Final Join, 1 Logical Model, 1 Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">27 calculation nodes (12 Projection nodes, 1 Projection with calculated attributes, 7 Join nodes, 1 Union node, 1 Aggregation node, 5 parameter filter nodes)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Sources Used</td>
-<td style="padding:8px;border:1px solid #ddd;">5 distinct base calculation views (CV_BASE_NAVIX used 2 times, CV_BASE_TLOGF used 4 times, CV_BASE_TLOGF_X used 1 time, CV_BASE_TLOGF_COVID used 1 time, CV_BASE_PARAMETERS used 4 times)</td>
+<td style="padding:8px;border:1px solid #ddd;">5 distinct base calculation views (CV_BASE_NAVIX referenced 2 times, CV_BASE_TLOGF referenced 4 times, CV_BASE_TLOGF_X referenced 1 time, CV_BASE_TLOGF_COVID referenced 1 time, CV_BASE_PARAMETERS referenced 4 times)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Joins</td>
-<td style="padding:8px;border:1px solid #ddd;">7 Join nodes - Join_1 (Inner Join on MANDT, RETAILSTOREID, BUSINESSDAYDATE), Join_2 (Inner Join on RETAILTYPECODE), Join_3 (Inner Join on DISCTYPECODE), Join_4 (Inner Join on RETAILTYPECODE), Join_5 (Inner Join on DISCTYPECODE), Join_6 (Inner Join on RETAILTYPECODE), MERGED (Inner Join on MANDT, RETAILSTOREID, BUSINESSDAYDATE)</td>
+<td style="padding:8px;border:1px solid #ddd;">7 Inner Joins - Join_1 (SCRIPTS with NAVIX_2 on MANDT, RETAILSTOREID, BUSINESSDAYDATE), Join_2 (FS_SALES with FS_RETAIL_TYPES on RETAILTYPECODE), Join_3 (EMP_DISCOUNT with EMP_DISC_TYPES on DISCTYPECODE), Join_4 (RX_SALES with RX_RETAIL_TYPES on RETAILTYPECODE), Join_5 (FS_DISCOUNT with FS_DISC_TYPES on DISCTYPECODE), Join_6 (COVID_SALES with RX_RETAIL_TYPES_COVID on RETAILTYPECODE), MERGED (NAVIX with COMBINE_DATA on MANDT, RETAILSTOREID, BUSINESSDAYDATE)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Temporary/Cached Data</td>
-<td style="padding:8px;border:1px solid #ddd;">0 intermediate ADSOs or temp tables; calculation view uses in-memory processing with intermediate result sets at each node level</td>
+<td style="padding:8px;border:1px solid #ddd;">0 intermediate ADSOs/DSOs; 20 intermediate calculation view result sets (NAVIX, FS_SALES, FS_DISCOUNT, RX_SALES, SCRIPTS, NAVIX_2, SCRIPT_KPIs, EMP_DISCOUNT, FS_RETAIL_TYPES, Join_2, EMP_DISC_TYPES, Join_3, RX_RETAIL_TYPES, Join_4, FS_DISC_TYPES, Join_5, COVID_SALES, RX_RETAIL_TYPES_COVID, Join_6, Union_1, COMBINE_DATA)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Aggregate Functions</td>
-<td style="padding:8px;border:1px solid #ddd;">15 aggregation measures in COMBINE_DATA node - 9 SUM (FS_SALESAMOUNT, REDUCTIONAMOUNT, RX_SALESAMOUNT, CAL_FS_UNITS, EMP_REDUCTIONAMOUNT, CAL_RX_CNT_GE84_NS, CAL_RX_CNT_GE84_RE, CAL_RX_CNT_NS, CAL_RX_CNT_RE, CVD_AMOUNT, CAL_CVD_UNITS), 6 COUNT (ZZ_RX_CNT_NS, ZZ_RX_CNT_REFILL, ZZ_RX_CNT_GE84_NS, ZZ_RX_CNT_GE84_RE, ZZ_RX_MCRX_GE84_NS, ZZ_RX_MCRX_GE84_RE), 3 MAX (FS_UPD_TIMESTAMP, RX_UPD_TIMESTAMP, SCRIPTS_UPD_TIMESTAMP)</td>
+<td style="padding:8px;border:1px solid #ddd;">24 aggregation measures in COMBINE_DATA node - 15 SUM aggregations (FS_SALESAMOUNT, REDUCTIONAMOUNT, RX_SALESAMOUNT, CAL_FS_UNITS, EMP_REDUCTIONAMOUNT, CAL_RX_CNT_GE84_NS, CAL_RX_CNT_GE84_RE, CAL_RX_CNT_NS, CAL_RX_CNT_RE, CVD_AMOUNT, CAL_CVD_UNITS), 6 COUNT aggregations (ZZ_RX_CNT_NS, ZZ_RX_CNT_REFILL, ZZ_RX_CNT_GE84_NS, ZZ_RX_CNT_GE84_RE, ZZ_RX_MCRX_GE84_NS, ZZ_RX_MCRX_GE84_RE), 3 MAX aggregations (FS_UPD_TIMESTAMP, RX_UPD_TIMESTAMP, SCRIPTS_UPD_TIMESTAMP)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Manipulation</td>
-<td style="padding:8px;border:1px solid #ddd;">16 Projection nodes with filters (4 single-value filters on RECORDQUALIFIER, 5 single-value filters on PARAM_NAME, 1 filter expression on PARAM_NAME); 6 calculated attributes in SCRIPT_KPIs node using COLUMN_ENGINE expressions</td>
+<td style="padding:8px;border:1px solid #ddd;">19 filter conditions (5 SingleValueFilter on RECORDQUALIFIER fields with values 5 and 6, 5 SingleValueFilter on PARAM_NAME fields with specific parameter names, 1 COLUMN_ENGINE filter expression on PARAM_NAME), 6 calculated attributes in SCRIPT_KPIs node (CAL_FS_UNITS, CAL_RX_CNT_GE84_NS, CAL_RX_CNT_GE84_RE, CAL_RX_CNT_NS, CAL_RX_CNT_RE, CAL_CVD_UNITS), 1 Union node with 6 input branches and constant attribute mapping for null value handling</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Conditional Logic</td>
-<td style="padding:8px;border:1px solid #ddd;">6 calculated attributes with conditional logic - CAL_FS_UNITS (nested IF with IN operator), CAL_RX_CNT_GE84_NS (IF for empty string check), CAL_RX_CNT_GE84_RE (IF for empty string check), CAL_RX_CNT_NS (IF for empty string check), CAL_RX_CNT_RE (IF for empty string check), CAL_CVD_UNITS (nested IF with workstation and customer type checks)</td>
+<td style="padding:8px;border:1px solid #ddd;">6 conditional expressions in SCRIPT_KPIs calculated attributes - CAL_FS_UNITS uses nested IF/IN logic with 3 customer type groups (F/M/R return 1, X/Y/Z return -1, others return 0), CAL_RX_CNT_GE84_NS/CAL_RX_CNT_GE84_RE/CAL_RX_CNT_NS/CAL_RX_CNT_RE use IF logic for empty string to zero conversion with int() casting, CAL_CVD_UNITS uses nested IF logic with workstation filter (WORKSTATIONID='0000000555') and customer type conditions (C returns 1, W returns -1, others return 0)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Workflow Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Multi-branch workflow with 6 parallel processing branches converging at Union_1, followed by aggregation and final join; 3-level hierarchy (Projection → Join → Union → Aggregation → Final Join)</td>
+<td style="padding:8px;border:1px solid #ddd;">Multi-stage processing with 5 parallel data streams (FS Sales, RX Sales, FS Discount, Employee Discount, COVID Sales, Scripts) that are filtered, joined with parameter tables, unioned, aggregated, and finally merged with dimension data; 6 parameter-driven filter joins ensure only valid retail/discount types are included; final MERGED join ensures referential integrity with NAVIX master data</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Performance Considerations</td>
-<td style="padding:8px;border:1px solid #ddd;">TREE_BASED calculation scenario with CUBE data category for optimized aggregation; cardinality hints (CN_1, C1_N) on joins; single-value filters pushed down to projection level; COLUMN_ENGINE expression language for calculated attributes; no partitioning or indexing specified at view level (handled by underlying base tables)</td>
+<td style="padding:8px;border:1px solid #ddd;">Filter pushdown optimization using SingleValueFilter on RECORDQUALIFIER and PARAM_NAME fields reduces data volume early in the processing chain; Inner Join cardinality specifications (CN_1 for many-to-one joins, C1_N for one-to-many joins) optimize join execution; COLUMN_ENGINE expression language enables native HANA Calculation Engine execution for calculated attributes; aggregation at COMBINE_DATA node reduces data volume before final join; no explicit partitioning or indexing specified (relies on HANA automatic optimization)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Volume Handling</td>
-<td style="padding:8px;border:1px solid #ddd;">Not specified in view definition; depends on underlying base table volumes and date range filtered at query runtime</td>
+<td style="padding:8px;border:1px solid #ddd;">Not specified in the calculation view definition; data volume depends on the number of retail stores, business days, and transaction records in the base tables CV_BASE_TLOGF, CV_BASE_TLOGF_X, CV_BASE_TLOGF_COVID, and CV_BASE_NAVIX</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Dependency Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">5 external calculation view dependencies from SAPCAR.CVS_FRIP.Base package; no ABAP routines, function modules, or SDA connections; parameter-driven filtering via CV_BASE_PARAMETERS for retail and discount type codes</td>
+<td style="padding:8px;border:1px solid #ddd;">5 external calculation view dependencies from SAPCAR.CVS_FRIP.Base package (CV_BASE_NAVIX, CV_BASE_TLOGF, CV_BASE_TLOGF_X, CV_BASE_TLOGF_COVID, CV_BASE_PARAMETERS); parameter-driven filtering depends on CV_BASE_PARAMETERS containing valid values for FS_RETAIL_TYPE_CODE, RX_RETAIL_TYPE_CODE, FS_DISC_TYPE_CODE, and EMP_DISC_TYPE_CODE; no ABAP routines, function modules, BW variables, or SDA connections</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Overall Complexity Score</td>
@@ -398,23 +430,16 @@ END - Output View
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">6. Sensitive and Privacy Data Assessment</h3>
 
-<table style="border-collapse:collapse;width:100%;margin-bottom:15px;">
-<tr>
-<th style="padding:8px;border:1px solid #ddd;background:#1f4e79;color:white;text-align:left;">Field Name</th>
-<th style="padding:8px;border:1px solid #ddd;background:#1f4e79;color:white;text-align:left;">Sensitive Classification</th>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;" colspan="2">No sensitive data found</td>
-</tr>
-</table>
+No sensitive data found
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">7. Key Outputs</h3>
 
 <ul>
-<li>The calculation view outputs a comprehensive daily flash sales dataset aggregated by Client (MANDT), Retail Store ID (RETAILSTOREID), and Business Day Date (BUSINESSDAYDATE), containing 19 measures covering front store sales, pharmacy sales, prescription counts, discount amounts, and COVID-related metrics.</li>
-<li>Key business measures include FS_SALESAMOUNT (front store sales), RX_SALESAMOUNT (pharmacy sales), REDUCTIONAMOUNT (flash sale discounts), EMP_REDUCTIONAMOUNT (employee discounts), CVD_AMOUNT (COVID sales), CAL_FS_UNITS (flash sale unit counts), CAL_CVD_UNITS (COVID unit counts), and multiple prescription count metrics (new scripts, refills, GE84 categories).</li>
-<li>The output supports retail performance reporting and analytics by providing a unified view of daily store-level sales across multiple transaction types, enabling business users to analyze flash sales effectiveness, prescription volume trends, discount impacts, and COVID-related sales patterns.</li>
-<li>The view is consumption-ready for SAP Analytics Cloud, BusinessObjects, BEx Analyzer, Analysis for Office, or direct SQL/OData access from HANA-based reporting tools, with all aggregations pre-calculated and timestamp fields (FS_UPD_TIMESTAMP, RX_UPD_TIMESTAMP, SCRIPTS_UPD_TIMESTAMP, ZZ_UPD_TIMESTAMP) available for data freshness monitoring.</li>
+<li>The calculation view outputs a comprehensive daily sales snapshot aggregated by Client (MANDT), Retail Store ID (RETAILSTOREID), and Business Day Date (BUSINESSDAYDATE), containing 15 key measures including FS Sales Amount, RX Sales Amount, FS Discount Amount, Employee Discount Amount, COVID Sales Amount, prescription script counts (new and refill), GE84 script counts, Medicare prescription counts, Flash Sale Units, and COVID Units.</li>
+<li>The output supports flash sales reporting and analysis by consolidating multiple sales streams (front store, prescription, discounts, COVID-related) into a single unified view, enabling business users to analyze daily sales performance, discount effectiveness, prescription volume trends, and customer type behavior across retail locations.</li>
+<li>The view is designed for consumption through SAP Analytics Cloud, BusinessObjects, BEx Analyzer, Analysis for Office, or direct SQL/OData queries, with the outputViewType="Aggregation" specification indicating it is optimized for analytical reporting and supports drill-down by store and date dimensions.</li>
+<li>Three timestamp measures (FS_UPD_TIMESTAMP, RX_UPD_TIMESTAMP, SCRIPTS_UPD_TIMESTAMP) provide data lineage tracking, enabling business users to monitor data freshness and identify when each sales stream was last updated, supporting data quality monitoring and reconciliation processes.</li>
+<li>The view's parameter-driven design (using CV_BASE_PARAMETERS for retail type and discount type filtering) allows business users to modify which transaction types are included in each sales category without changing the calculation view logic, providing flexibility for evolving business requirements.</li>
 </ul>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">8. API Cost Calculations</h3>
