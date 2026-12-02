@@ -1,0 +1,181 @@
+{
+  "run_id": "24xml_20261202_092105",
+  "zip_name": "24xml.zip",
+  "input_kind": "folder",
+  "created_utc": "2026-12-02T09:21:30.275829+00:00",
+  "repo": "ELANSURIYAA/Hana_BQ_DMS",
+  "branch": "main",
+  "temp_folder": "dms_temp",
+  "output_folder": "dms_output/sp",
+  "files": [
+    {
+      "source_path": "sql-procedure-acc-CVS_FRIP-Procedure-FI--STP_WSS_FLASH_SALES.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/sql-procedure-acc-CVS_FRIP-Procedure-FI--STP_WSS_FLASH_SALES.txt",
+      "size_bytes": 8487,
+      "base_name": "sql-procedure-acc-CVS_FRIP-Procedure-FI--STP_WSS_FLASH_SALES",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base-FS_SALES-tlogf.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base-FS_SALES-tlogf.txt",
+      "size_bytes": 8678,
+      "base_name": "xml_acc_cv_base-FS_SALES-tlogf",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_MD_RCALWEEK_S4.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_MD_RCALWEEK_S4.txt",
+      "size_bytes": 6049,
+      "base_name": "xml_acc_cv_base_MD_RCALWEEK_S4",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_NAVIX.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_NAVIX.txt",
+      "size_bytes": 3849,
+      "base_name": "xml_acc_cv_base_NAVIX",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_parameters-FS-RETAIL_TYPE-ztfirp_flash_prm.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_parameters-FS-RETAIL_TYPE-ztfirp_flash_prm.txt",
+      "size_bytes": 3878,
+      "base_name": "xml_acc_cv_base_parameters-FS-RETAIL_TYPE-ztfirp_flash_prm",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_parameters-FS_DISCOUNT_TYPES.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_parameters-FS_DISCOUNT_TYPES.txt",
+      "size_bytes": 3878,
+      "base_name": "xml_acc_cv_base_parameters-FS_DISCOUNT_TYPES",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_parameters-FS_RETAIL_TYPES.xml",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_parameters-FS_RETAIL_TYPES.xml",
+      "size_bytes": 3878,
+      "base_name": "xml_acc_cv_base_parameters-FS_RETAIL_TYPES",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_parameters-RX_RETAIL_TYPES-COVID.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_parameters-RX_RETAIL_TYPES-COVID.txt",
+      "size_bytes": 3878,
+      "base_name": "xml_acc_cv_base_parameters-RX_RETAIL_TYPES-COVID",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_parameters-RX_RETAIL_TYPES.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_parameters-RX_RETAIL_TYPES.txt",
+      "size_bytes": 3878,
+      "base_name": "xml_acc_cv_base_parameters-RX_RETAIL_TYPES",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_SCRIPTS-tlogf_x.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_SCRIPTS-tlogf_x.txt",
+      "size_bytes": 8601,
+      "base_name": "xml_acc_cv_base_SCRIPTS-tlogf_x",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_tlogf-EMP_DISC_TYPES.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_tlogf-EMP_DISC_TYPES.txt",
+      "size_bytes": 3878,
+      "base_name": "xml_acc_cv_base_tlogf-EMP_DISC_TYPES",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_tlogf-EMP_DISCOUNT.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_tlogf-EMP_DISCOUNT.txt",
+      "size_bytes": 8678,
+      "base_name": "xml_acc_cv_base_tlogf-EMP_DISCOUNT",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_tlogf-EMP_DISCOUNTS.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_tlogf-EMP_DISCOUNTS.txt",
+      "size_bytes": 8678,
+      "base_name": "xml_acc_cv_base_tlogf-EMP_DISCOUNTS",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_tlogf-FS-DISCOUNT.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_tlogf-FS-DISCOUNT.txt",
+      "size_bytes": 8678,
+      "base_name": "xml_acc_cv_base_tlogf-FS-DISCOUNT",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_tlogf-FS_SALES.xml",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_tlogf-FS_SALES.xml",
+      "size_bytes": 8678,
+      "base_name": "xml_acc_cv_base_tlogf-FS_SALES",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_tlogf-RX_SALES.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_tlogf-RX_SALES.txt",
+      "size_bytes": 8678,
+      "base_name": "xml_acc_cv_base_tlogf-RX_SALES",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_tlogf_COVID_sales.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_tlogf_COVID_sales.txt",
+      "size_bytes": 8522,
+      "base_name": "xml_acc_cv_base_tlogf_COVID_sales",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_base_tlogf_x-SCRIPTS.xml",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_base_tlogf_x-SCRIPTS.xml",
+      "size_bytes": 8601,
+      "base_name": "xml_acc_cv_base_tlogf_x-SCRIPTS",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_comp_fin_flash.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_comp_fin_flash.txt",
+      "size_bytes": 108495,
+      "base_name": "xml_acc_cv_comp_fin_flash",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_comp_fin_flash_combined_static.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_comp_fin_flash_combined_static.txt",
+      "size_bytes": 276160,
+      "base_name": "xml_acc_cv_comp_fin_flash_combined_static",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_comp_fin_flash_static_tbl_wss_flash_sales.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_comp_fin_flash_static_tbl_wss_flash_sales.txt",
+      "size_bytes": 24825,
+      "base_name": "xml_acc_cv_comp_fin_flash_static_tbl_wss_flash_sales",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_comp_flash_sales-VT-table-CV.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_comp_flash_sales-VT-table-CV.txt",
+      "size_bytes": 72253,
+      "base_name": "xml_acc_cv_comp_flash_sales-VT-table-CV",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_cv_cons_weekly_flash_report_static.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_cv_cons_weekly_flash_report_static.txt",
+      "size_bytes": 43019,
+      "base_name": "xml_acc_cv_cons_weekly_flash_report_static",
+      "steps": {}
+    },
+    {
+      "source_path": "xml_acc_FLASH_SALES_VT_CAR.txt",
+      "github_path": "dms_temp/24xml_20261202_092105/extracted/xml_acc_FLASH_SALES_VT_CAR.txt",
+      "size_bytes": 11711,
+      "base_name": "xml_acc_FLASH_SALES_VT_CAR",
+      "steps": {}
+    }
+  ],
+  "skipped": []
+}
