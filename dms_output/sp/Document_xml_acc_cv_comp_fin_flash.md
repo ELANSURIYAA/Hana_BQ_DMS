@@ -13,117 +13,97 @@
         </tr>
         <tr>
             <td style="padding:8px;border:1px solid #ddd;background:#f5f5f5;"><b>Description</b></td>
-            <td style="padding:8px;border:1px solid #ddd;">Composite View for Weekly Flash Sales (CAR) - Aggregates front store and pharmacy sales data with retail calendar, store attributes, comp flags, and hierarchy filters for weekly flash reporting.</td>
+            <td style="padding:8px;border:1px solid #ddd;">Composite View for Weekly Flash Sales (CAR) - Aggregates and reports front store and pharmacy sales data for retail stores, enriched with calendar, hierarchy, store attributes, and comp flag information to support weekly flash sales reporting and analysis.</td>
         </tr>
     </table>
 </div>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">1. Overview of Program</h3>
 
-CV_COMP_FIN_FLASH is a HANA Calculation View that consolidates weekly flash sales data for retail stores, integrating front store sales, pharmacy sales, prescription counts, and employee discounts with retail calendar dimensions, store attributes, comp flags, and organizational hierarchy filters. The view supports weekly flash reporting by combining transactional sales data with master data to provide comprehensive sales metrics across divisions, regions, districts, and stores, filtered by version and date range parameters.
+CV_COMP_FIN_FLASH is a HANA Calculation View designed to consolidate weekly flash sales data for retail stores, combining front store (FS) sales, pharmacy (RX) sales, prescription counts, and employee discounts. The view integrates transactional sales data with retail calendar dimensions, store attributes, profit center hierarchies, and comparability flags to enable comprehensive weekly sales reporting and analysis for business stakeholders.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">2. Code Structure and Design</h3>
 
-<b>Structure:</b> The calculation view follows a tree-based aggregation pattern with 16 calculation nodes organized in a multi-branch flow. The primary branch processes flash sales data through projection, calendar join, store attribute join, hierarchy filter, and comp flag join before calculating derived metrics. A secondary branch handles employee discount aggregation separately, and both branches merge via union before final profit center text enrichment and output aggregation.
+<b>Structure:</b> The calculation view follows a multi-layered aggregation and join architecture, starting with a base projection (FLASH) that filters and calculates weekly sales data from CV_BASE_FIN_FLASH_SALES_CAR, then progressively enriches it through left outer joins with retail calendar (RETAIL_CALENDAR), store attributes (STORE_ATTR), profit center hierarchy (HIERARCHY), and comparability flags (COMP_FLAG). A parallel branch aggregates employee discount data (EMPLOYEE_DISCOUNT), which is then unioned with the main sales stream before final enrichment with profit center text descriptions.
 
-<b>Key Components:</b> The view consists of 7 Projection nodes (FLASH, RETAIL_CALENDAR, COMP_FLAG, HIERARCHY, STORE_ATTR, COMP_NONCOMP_STORE_ATTR, PROFIT_CENTER_TEXT, CALCULATIONS), 5 Join nodes (WEEK, Join_6, Join_3, COMP_FLG, Join_4, Join_5), 1 Union node (Union_1), and 1 Aggregation node (EMPLOYEE_DISCOUNT). Source calculation views include CV_BASE_FIN_FLASH_SALES_CAR for transactional data, CV_BASE_MD_RCALWEEK_S4 for retail calendar, CV_BASE_MD_COMPFL_S4 for comp flags, CV_BASE_MD_HRRP_NODE_S4 for hierarchy, CV_BASE_MD_SRPACT_S4 for store attributes, and CV_BASE_MD_CEPCT_S4 for profit center text. Five input parameters control execution: IP_VERSION (version filter with scalar function derivation), IP_WEEK_ENDING_FROM and IP_WEEK_ENDING_TO (date range with scalar function defaults), and IP_UPD_TIMESTAMP_FROM and IP_UPD_TIMESTAMP_TO (timestamp filters).
+<b>Key Components:</b> The view comprises 17 calculation nodes including Projection views (FLASH, RETAIL_CALENDAR, COMP_FLAG, HIERARCHY, STORE_ATTR, COMP_NONCOMP_STORE_ATTR, PROFIT_CENTER_TEXT, CALCULATIONS), Join views (WEEK, Join_6, Join_3, COMP_FLG, Join_4, Join_5), an Aggregation view (EMPLOYEE_DISCOUNT), and a Union view (Union_1). Source calculation views include CV_BASE_FIN_FLASH_SALES_CAR (transactional sales), CV_BASE_MD_RCALWEEK_S4 (retail calendar), CV_BASE_MD_COMPFL_S4 (comparability flags), CV_BASE_MD_HRRP_NODE_S4 (profit center hierarchy), CV_BASE_MD_SRPACT_S4 (store attributes), and CV_BASE_MD_CEPCT_S4 (profit center text). The view utilizes five input variables: IP_VERSION (version selection via scalar function derivation), IP_WEEK_ENDING_FROM and IP_WEEK_ENDING_TO (week range filters with scalar function defaults), and IP_UPD_TIMESTAMP_FROM/TO (update timestamp filters).
 
-<b>Dependencies & Performance:</b> The view depends on scalar functions SFN_ACTUALS_COMP_FLAG, SFN_CURRENT_WEEK_START_DATE, and SFN_CURRENT_WEEK_END_DATE for parameter derivation. Performance is optimized through filter pushdown in projection nodes (FLASH filters on RETAILSTOREID range and BUSINESSDAYDATE, COMP_FLAG filters on COMP_VER, HIERARCHY filters on PARNODE pattern and HRYVALTO, COMP_NONCOMP_STORE_ATTR filters on PRCTR values), left outer joins to preserve primary data when master data is missing, and aggregation at the EMPLOYEE_DISCOUNT node to pre-summarize discount amounts before union. The view uses COLUMN_ENGINE expression language for calculated attributes and supports cross-client execution with enforceSqlExecution enabled.
+<b>Dependencies & Performance:</b> The view depends on six base calculation views from CVS_FRIP schema packages (Base.FI, Base.Master, Base.Text) and two scalar functions (SFN_ACTUALS_COMP_FLAG, SFN_CURRENT_WEEK_START_DATE, SFN_CURRENT_WEEK_END_DATE) for variable derivation. Performance is optimized through filter pushdown in projection nodes (FLASH filters on RETAILSTOREID range and BUSINESSDAYDATE, COMP_FLAG filters on COMP_VER, HIERARCHY filters on PARNODE pattern and HRYVALTO, COMP_NONCOMP_STORE_ATTR filters PRCTR to specific values), calculated week ending date logic in FLASH, and strategic use of left outer joins to preserve all sales records while enriching with dimensional attributes. The view enforces SQL execution and uses aggregation with SUM and MAX functions in EMPLOYEE_DISCOUNT node.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">3. Data Flow and Processing Logic</h3>
 
 <div style="width:100%; max-width:100%; overflow-x:auto; overflow-y:hidden;">
 <div style="display:grid; grid-template-columns: repeat(12, max-content); justify-content:start; row-gap:22px; column-gap:6px; font-family:Arial, sans-serif; width:max-content;">
 <div style="grid-column:1; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-CV_BASE_FIN_FLASH_SALES_CAR
+START: CV_BASE_FIN_FLASH_SALES_CAR
 </div>
 <div style="grid-column:2; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:3; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-FLASH Projection
+FLASH Projection: Filter stores, calculate week ending date
 </div>
 <div style="grid-column:4; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-WEEK Left Outer Join
+RETAIL_CALENDAR Projection: Load calendar attributes
 </div>
 <div style="grid-column:6; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:7; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Join_6 Left Outer Join
+WEEK Join: Left outer join FLASH with calendar on week ending date
 </div>
 <div style="grid-column:7; grid-row:2; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:7; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Join_3 Inner Join
+STORE_ATTR Projection: Load store attributes
 </div>
 <div style="grid-column:6; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:5; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-HIERARCHY Projection
+Join_6: Left outer join WEEK with store attributes on store ID
 </div>
-<div style="grid-column:5; grid-row:4; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:5; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-COMP_FLG Left Outer Join
+<div style="grid-column:4; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
+<div style="grid-column:3; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+HIERARCHY Projection: Filter CORE_RET hierarchy nodes
 </div>
-<div style="grid-column:6; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:7; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-CALCULATIONS Projection
+<div style="grid-column:2; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
+<div style="grid-column:1; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Join_3: Inner join Join_6 with hierarchy on profit center
 </div>
-<div style="grid-column:8; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:9; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Union_1
+<div style="grid-column:1; grid-row:4; text-align:center; line-height:10px;">|<br>v</div>
+<div style="grid-column:1; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+COMP_FLAG Projection: Filter comp flag by version
 </div>
-<div style="grid-column:10; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:11; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Join_5 Left Outer Join
+<div style="grid-column:2; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
+<div style="grid-column:3; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+COMP_FLG Join: Left outer join Join_3 with comp flag on profit center and week
 </div>
-<div style="grid-column:11; grid-row:6; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:11; grid-row:7; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Output Aggregation
+<div style="grid-column:4; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
+<div style="grid-column:5; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+CALCULATIONS Projection: Calculate scripts, comp flag, week number
 </div>
-<div style="grid-column:10; grid-row:7; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
-<div style="grid-column:9; grid-row:7; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-CV_BASE_MD_RCALWEEK_S4
+<div style="grid-column:5; grid-row:6; text-align:center; line-height:10px;">|<br>v</div>
+<div style="grid-column:5; grid-row:7; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+EMPLOYEE_DISCOUNT Aggregation: Aggregate employee discounts, calculate profit center
 </div>
-<div style="grid-column:9; grid-row:8; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:9; grid-row:9; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-RETAIL_CALENDAR Projection
+<div style="grid-column:4; grid-row:7; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
+<div style="grid-column:3; grid-row:7; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+COMP_NONCOMP_STORE_ATTR Projection: Filter comp/non-comp stores
 </div>
-<div style="grid-column:10; grid-row:9; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:11; grid-row:9; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-CV_BASE_MD_SRPACT_S4
+<div style="grid-column:2; grid-row:7; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
+<div style="grid-column:1; grid-row:7; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Join_4: Left outer join employee discount with store attributes on profit center
 </div>
-<div style="grid-column:11; grid-row:10; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:11; grid-row:11; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-STORE_ATTR Projection
+<div style="grid-column:1; grid-row:8; text-align:center; line-height:10px;">|<br>v</div>
+<div style="grid-column:1; grid-row:9; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Union_1: Union CALCULATIONS with Join_4 employee discount data
 </div>
-<div style="grid-column:10; grid-row:11; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
-<div style="grid-column:9; grid-row:11; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-CV_BASE_MD_COMPFL_S4
+<div style="grid-column:2; grid-row:9; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
+<div style="grid-column:3; grid-row:9; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+PROFIT_CENTER_TEXT Projection: Load profit center descriptions
 </div>
-<div style="grid-column:9; grid-row:12; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:9; grid-row:13; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-COMP_FLAG Projection
+<div style="grid-column:4; grid-row:9; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
+<div style="grid-column:5; grid-row:9; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Join_5: Left outer join Union_1 with profit center text on profit center
 </div>
-<div style="grid-column:10; grid-row:13; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:11; grid-row:13; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-CV_BASE_MD_HRRP_NODE_S4
-</div>
-<div style="grid-column:11; grid-row:14; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:11; grid-row:15; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-EMPLOYEE_DISCOUNT Aggregation
-</div>
-<div style="grid-column:10; grid-row:15; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
-<div style="grid-column:9; grid-row:15; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Join_4 Left Outer Join
-</div>
-<div style="grid-column:9; grid-row:16; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:9; grid-row:17; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-COMP_NONCOMP_STORE_ATTR Projection
-</div>
-<div style="grid-column:10; grid-row:17; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:11; grid-row:17; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-CV_BASE_MD_CEPCT_S4
-</div>
-<div style="grid-column:11; grid-row:18; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:11; grid-row:19; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-PROFIT_CENTER_TEXT Projection
+<div style="grid-column:6; grid-row:9; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
+<div style="grid-column:7; grid-row:9; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+END: Output aggregated weekly flash sales data
 </div>
 </div>
 </div>
@@ -139,249 +119,375 @@ PROFIT_CENTER_TEXT Projection
 <th style="padding:8px;border:1px solid #ddd;background:#1f4e79;color:white;text-align:left;">Remarks</th>
 </tr>
 <tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
-<td style="padding:8px;border:1px solid #ddd;">Union_1</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Client identifier passed through all joins</td>
 </tr>
 <tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
-<td style="padding:8px;border:1px solid #ddd;">Union_1</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Store ID from FLASH projection, renamed from RETAILSTOREID_CAR</td>
 </tr>
 <tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
 <td style="padding:8px;border:1px solid #ddd;">PRCTR</td>
-<td style="padding:8px;border:1px solid #ddd;">Union_1</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
 <td style="padding:8px;border:1px solid #ddd;">PRCTR</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Join key with PROFIT_CENTER_TEXT</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Profit center from store attributes via Join_6</td>
 </tr>
 <tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">Union_1</td>
-<td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">PROFIT_CENTER_TEXT</td>
-<td style="padding:8px;border:1px solid #ddd;">PROFIT_CENTER_TEXT</td>
-<td style="padding:8px;border:1px solid #ddd;">PROFIT_CENTER_TEXT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Left Outer Join on PRCTR</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">FLASH</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_WEEK_ENDING_DATE</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Field - Formula: REPLACE(TO_CHAR(add_days(TO_DATE(BUSINESSDAYDATE),5-replace(weekday(TO_DATE(BUSINESSDAYDATE)),6,-1))),'-','')</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Business day date filtered by IP_WEEK_ENDING_FROM/TO variables</td>
 </tr>
 <tr>
-<td style="padding:8px;border:1px solid #ddd;">CALCULATIONS</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_SCRIPTS_90AS3</td>
-<td style="padding:8px;border:1px solid #ddd;">COMP_FLG</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS, CAL_RX_CNT_RE, CAL_RX_CNT_GE84_NS, CAL_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Field - Formula: CAL_RX_CNT_NS+CAL_RX_CNT_RE+(CAL_RX_CNT_GE84_NS+CAL_RX_CNT_GE84_RE)*2</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">CALCULATIONS</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FLAG</td>
-<td style="padding:8px;border:1px solid #ddd;">COMP_FLG</td>
-<td style="padding:8px;border:1px solid #ddd;">FS_COMP_WK, RX_COMP_WK</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Field - Formula: IF(ISNULL(MAX(FS_COMP_WK,RX_COMP_WK)),'0',MAX(FS_COMP_WK,RX_COMP_WK))</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">CALCULATIONS</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_WEEK_NUMBER</td>
-<td style="padding:8px;border:1px solid #ddd;">COMP_FLG</td>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZWEEK</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Field - Formula: RIGHTSTR(ZZWEEK,2)</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_RCALWEEK_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZWEEK</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Week number from retail calendar via WEEK left outer join</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">ZRYEAR</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_RCALWEEK_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">ZRYEAR</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Retail year from retail calendar</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">ZRPERIOD</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_RCALWEEK_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">ZRPERIOD</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Retail period from retail calendar</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">ZRYRP</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_RCALWEEK_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">ZRYRP</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Retail year/period from retail calendar</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_WEEK_ENDING_DATE</td>
+<td style="padding:8px;border:1px solid #ddd;">FLASH Projection</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_WEEK_ENDING_DATE</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Field - SQL formula: REPLACE(TO_CHAR(add_days(TO_DATE(BUSINESSDAYDATE),5-replace(weekday(TO_DATE(BUSINESSDAYDATE)),6,-1))),'-','') to derive week ending date</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">FS_COMP_WK</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_COMPFL_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">FS_COMP_WK</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Front store comp flag from COMP_FLAG projection via COMP_FLG left outer join</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_COMP_WK</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_COMPFL_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_COMP_WK</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy comp flag from COMP_FLAG projection via COMP_FLG left outer join</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">EMERG_MKT_IND</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">EMERG_MKT_IND</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Emerging market indicator from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">REP_MKT_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">REP_MKT_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Report market code from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">REP_MKT_DESC</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">REP_MKT_DESC</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Report market description from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FLAG</td>
+<td style="padding:8px;border:1px solid #ddd;">CALCULATIONS Projection</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FLAG</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Field - Formula: IF(ISNULL(MAX(FS_COMP_WK,RX_COMP_WK)),'0',MAX(FS_COMP_WK,RX_COMP_WK)) to determine final comp flag</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">DIVISION_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">DIVISION_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Division code from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">DIVISION_DESC</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">DIVISION_DESC</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Division description from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">REGION_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">REGION_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Region code from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">REGION_DESC</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">REGION_DESC</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Region description from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">DISTRICT_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">DISTRICT_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - District code from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">DISTRICT_DESC</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">DISTRICT_DESC</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - District description from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">ZRWENDDATE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_RCALWEEK_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">ZRWENDDATE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Retail week end date from retail calendar</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">ZRWSTRTDATE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_RCALWEEK_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">ZRWSTRTDATE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Retail week start date from retail calendar</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_WEEK_NUMBER</td>
+<td style="padding:8px;border:1px solid #ddd;">CALCULATIONS Projection</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_WEEK_NUMBER</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Field - Formula: RIGHTSTR(ZZWEEK,2) to extract 2-digit week number</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CITY</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">CITY</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - City from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">STATE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">STATE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - State from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">FS_SALESAMOUNT</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">FS_SALESAMOUNT</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Front store sales amount (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Front store discount amount (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_SALESAMOUNT</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_SALESAMOUNT</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy sales amount (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_FS_UNITS</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_FS_UNITS</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Front store units (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - RX count greater than or equal to 84 days new scripts (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_RE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_RE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - RX count greater than or equal to 84 days refills (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_SCRIPTS_90AS3</td>
+<td style="padding:8px;border:1px solid #ddd;">CALCULATIONS Projection</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_SCRIPTS_90AS3</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Field - Formula: CAL_RX_CNT_NS+CAL_RX_CNT_RE+(CAL_RX_CNT_GE84_NS+CAL_RX_CNT_GE84_RE)*2 to calculate 90-day scripts as 3 (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - RX count new scripts (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_RE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_RE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - RX count refills (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">EMP_REDUCTIONAMOUNT</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">EMP_REDUCTIONAMOUNT</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Employee discount amount, aggregated in EMPLOYEE_DISCOUNT node (SUM aggregation), unioned with NULL values from CALCULATIONS branch</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">PROFIT_CENTER_TEXT</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_CEPCT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">LTEXT</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Profit center description from PROFIT_CENTER_TEXT projection via Join_5 left outer join</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">FS_OPEN_DAT</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">FS_OPEN_DAT</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Front store open date from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_OPEN_DAT</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_OPEN_DAT</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy open date from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_UPD_TIMESTAMP</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_UPD_TIMESTAMP</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy update timestamp (MAX aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">FS_UPD_TIMESTAMP</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">FS_UPD_TIMESTAMP</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Front store update timestamp (MAX aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">SCRIPTS_UPD_TIMESTAMP</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">SCRIPTS_UPD_TIMESTAMP</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Scripts update timestamp (MAX aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - General update timestamp</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">TRANSCURRENCY</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">TRANSCURRENCY</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Transaction currency</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">AREA_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">AREA_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Area code from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">AREA_DESC</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">AREA_DESC</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Area description from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - CVD amount (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
+<td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - CVD units (SUM aggregation in output)</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_DIVISION_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_DIVISION_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy division code from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_AREA_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_AREA_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy area code from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_REGION_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_REGION_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy region code from store attributes</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">Join_5 (Output)</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_DISTRICT_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
+<td style="padding:8px;border:1px solid #ddd;">RX_DISTRICT_CODE</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Pharmacy district code from store attributes</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">EMPLOYEE_DISCOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_PRCTR</td>
-<td style="padding:8px;border:1px solid #ddd;">CALCULATIONS</td>
+<td style="padding:8px;border:1px solid #ddd;">CALCULATIONS Projection</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FLAG</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated Field - Formula: CASE(CAL_COMP_FLAG,'1','0000562075','0','0000562076',string(null))</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">WEEK</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZWEEK, ZRYEAR, ZRPERIOD, ZRYRP, ZRWENDDATE, ZRWSTRTDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">RETAIL_CALENDAR</td>
-<td style="padding:8px;border:1px solid #ddd;">ZZWEEK, ZRYEAR, ZRPERIOD, ZRYRP, ZRWENDDATE, ZRWSTRTDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">Left Outer Join on CAL_WEEK_ENDING_DATE = ZRWENDDATE</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_6</td>
-<td style="padding:8px;border:1px solid #ddd;">PRCTR, EMERG_MKT_IND, REP_MKT_CODE, REP_MKT_DESC, DIVISION_CODE, DIVISION_DESC, REGION_CODE, REGION_DESC, DISTRICT_CODE, DISTRICT_DESC, CITY, STATE, FS_OPEN_DAT, RX_OPEN_DAT, AREA_CODE, AREA_DESC, RX_DIVISION_CODE, RX_AREA_CODE, RX_REGION_CODE, RX_DISTRICT_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">STORE_ATTR</td>
-<td style="padding:8px;border:1px solid #ddd;">PRCTR, EMERG_MKT_IND, REP_MKT_CODE, REP_MKT_DESC, DIVISION_CODE, DIVISION_DESC, REGION_CODE, REGION_DESC, DISTRICT_CODE, DISTRICT_DESC, CITY, STATE, FS_OPEN_DAT, RX_OPEN_DAT, AREA_CODE, AREA_DESC, RX_DIVISION_CODE, RX_AREA_CODE, RX_REGION_CODE, RX_DISTRICT_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">Left Outer Join on RETAILSTOREID = STRNUM</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_3</td>
-<td style="padding:8px;border:1px solid #ddd;">All fields from Join_6</td>
-<td style="padding:8px;border:1px solid #ddd;">Join_6, HIERARCHY</td>
-<td style="padding:8px;border:1px solid #ddd;">All fields</td>
-<td style="padding:8px;border:1px solid #ddd;">Inner Join on PRCTR = NODEVALUE (filters to CORE_RET hierarchy nodes)</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">COMP_FLG</td>
-<td style="padding:8px;border:1px solid #ddd;">FS_COMP_WK, RX_COMP_WK</td>
-<td style="padding:8px;border:1px solid #ddd;">COMP_FLAG</td>
-<td style="padding:8px;border:1px solid #ddd;">FS_COMP_WK, RX_COMP_WK</td>
-<td style="padding:8px;border:1px solid #ddd;">Left Outer Join on PRCTR and ZZWEEK = ZWEEK</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_4</td>
-<td style="padding:8px;border:1px solid #ddd;">EMERG_MKT_IND, REP_MKT_CODE, REP_MKT_DESC, DIVISION_CODE, DIVISION_DESC, REGION_CODE, REGION_DESC, DISTRICT_CODE, DISTRICT_DESC, CITY, STATE, STRNUM, AREA_CODE, AREA_DESC, RX_DIVISION_CODE, RX_AREA_CODE, RX_REGION_CODE, RX_DISTRICT_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">COMP_NONCOMP_STORE_ATTR</td>
-<td style="padding:8px;border:1px solid #ddd;">EMERG_MKT_IND, REP_MKT_CODE, REP_MKT_DESC, DIVISION_CODE, DIVISION_DESC, REGION_CODE, REGION_DESC, DISTRICT_CODE, DISTRICT_DESC, CITY, STATE, STRNUM, AREA_CODE, AREA_DESC, RX_DIVISION_CODE, RX_AREA_CODE, RX_REGION_CODE, RX_DISTRICT_CODE</td>
-<td style="padding:8px;border:1px solid #ddd;">Left Outer Join on PRCTR (filtered to 0000562075 and 0000562076)</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Union_1</td>
-<td style="padding:8px;border:1px solid #ddd;">All fields</td>
-<td style="padding:8px;border:1px solid #ddd;">CALCULATIONS, Join_4</td>
-<td style="padding:8px;border:1px solid #ddd;">All fields</td>
-<td style="padding:8px;border:1px solid #ddd;">Union - CALCULATIONS branch has NULL EMP_REDUCTIONAMOUNT and actual sales measures; Join_4 branch has actual EMP_REDUCTIONAMOUNT and NULL sales measures</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">FS_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">FS_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - Front Store Sales Amount</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - Front Store Discount Amount</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">RX_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">RX_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - Pharmacy Sales Amount</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_FS_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_FS_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - Front Store Units</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - Pharmacy Count GE84 New Script</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - Pharmacy Count GE84 Refill</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - Pharmacy Count New Script</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - Pharmacy Count Refill</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">EMP_REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">EMP_REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - Employee Discount Amount</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - CVD Amount</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: SUM - CVD Units</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">RX_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">RX_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: MAX - Pharmacy Update Timestamp</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">FS_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">FS_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: MAX - Front Store Update Timestamp</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">Join_5</td>
-<td style="padding:8px;border:1px solid #ddd;">SCRIPTS_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">SCRIPTS_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">Aggregation Type: MAX - Scripts Update Timestamp</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">FLASH</td>
-<td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
-<td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with filter: (RETAILSTOREID&lt;'0000020000' or RETAILSTOREID > '0000024999') AND (BUSINESSDAYDATE>= IP_WEEK_ENDING_FROM AND BUSINESSDAYDATE &lt;= IP_WEEK_ENDING_TO)</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">COMP_FLAG</td>
-<td style="padding:8px;border:1px solid #ddd;">COMP_VER, FS_COMP_WK, RX_COMP_WK, ZWEEK</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_COMPFL_S4</td>
-<td style="padding:8px;border:1px solid #ddd;">COMP_VER, FS_COMP_WK, RX_COMP_WK, ZWEEK</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with filter: COMP_VER = IP_VERSION</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">HIERARCHY</td>
-<td style="padding:8px;border:1px solid #ddd;">PARNODE, HRYVALTO, NODEVALUE</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_HRRP_NODE_S4</td>
-<td style="padding:8px;border:1px solid #ddd;">PARNODE, HRYVALTO, NODEVALUE</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with filter: match(PARNODE,'*CORE_RET*') AND HRYVALTO ='99991231'</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">COMP_NONCOMP_STORE_ATTR</td>
-<td style="padding:8px;border:1px solid #ddd;">PRCTR</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_SRPACT_S4</td>
-<td style="padding:8px;border:1px solid #ddd;">PRCTR</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with filter: PRCTR IN ('0000562075','0000562076')</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">PROFIT_CENTER_TEXT</td>
-<td style="padding:8px;border:1px solid #ddd;">PROFIT_CENTER_TEXT</td>
-<td style="padding:8px;border:1px solid #ddd;">CV_BASE_MD_CEPCT_S4</td>
-<td style="padding:8px;border:1px solid #ddd;">LTEXT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - Profit Center Description</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Field - Formula: CASE(CAL_COMP_FLAG,'1','0000562075','0','0000562076',string(null)) to derive profit center based on comp flag for employee discount aggregation</td>
 </tr>
 </table>
 
@@ -394,80 +500,66 @@ PROFIT_CENTER_TEXT Projection
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Number of Objects/Nodes</td>
-<td style="padding:8px;border:1px solid #ddd;">16 calculation nodes (7 Projection, 5 Join, 1 Union, 1 Aggregation, 1 Output Aggregation)</td>
+<td style="padding:8px;border:1px solid #ddd;">17 calculation view nodes (7 Projection, 5 Join, 1 Aggregation, 1 Union, 3 calculated fields)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Sources Used</td>
-<td style="padding:8px;border:1px solid #ddd;">7 distinct source calculation views (CV_BASE_FIN_FLASH_SALES_CAR, CV_BASE_MD_RCALWEEK_S4, CV_BASE_MD_COMPFL_S4, CV_BASE_MD_HRRP_NODE_S4, CV_BASE_MD_SRPACT_S4 referenced twice, CV_BASE_MD_CEPCT_S4)</td>
+<td style="padding:8px;border:1px solid #ddd;">6 distinct source calculation views (CV_BASE_FIN_FLASH_SALES_CAR, CV_BASE_MD_RCALWEEK_S4, CV_BASE_MD_COMPFL_S4, CV_BASE_MD_HRRP_NODE_S4, CV_BASE_MD_SRPACT_S4 used twice, CV_BASE_MD_CEPCT_S4)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Joins</td>
-<td style="padding:8px;border:1px solid #ddd;">6 joins total - 4 Left Outer Joins (WEEK on CAL_WEEK_ENDING_DATE, Join_6 on RETAILSTOREID, COMP_FLG on PRCTR and ZZWEEK, Join_4 on PRCTR, Join_5 on PRCTR), 1 Inner Join (Join_3 on PRCTR = NODEVALUE), 1 Referential Join (implicit in hierarchy filter)</td>
+<td style="padding:8px;border:1px solid #ddd;">5 joins total - 4 Left Outer joins (WEEK, Join_6, COMP_FLG, Join_4, Join_5) and 1 Inner join (Join_3). Join types preserve all sales records while enriching with dimensional attributes.</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Temporary/Cached Data</td>
-<td style="padding:8px;border:1px solid #ddd;">1 intermediate aggregation result set (EMPLOYEE_DISCOUNT node) before union with main branch</td>
+<td style="padding:8px;border:1px solid #ddd;">0 intermediate ADSOs or persistent temp tables; all processing occurs in-memory through calculation view node pipeline</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Aggregate Functions</td>
-<td style="padding:8px;border:1px solid #ddd;">14 aggregation expressions - 11 SUM (FS_SALESAMOUNT, REDUCTIONAMOUNT, RX_SALESAMOUNT, CAL_FS_UNITS, CAL_RX_CNT_GE84_NS, CAL_RX_CNT_GE84_RE, CAL_SCRIPTS_90AS3, CAL_RX_CNT_NS, CAL_RX_CNT_RE, EMP_REDUCTIONAMOUNT, CVD_AMOUNT, CAL_CVD_UNITS), 3 MAX (RX_UPD_TIMESTAMP, FS_UPD_TIMESTAMP, SCRIPTS_UPD_TIMESTAMP)</td>
+<td style="padding:8px;border:1px solid #ddd;">1 Aggregation node (EMPLOYEE_DISCOUNT) with 1 SUM aggregation (EMP_REDUCTIONAMOUNT) and 3 MAX aggregations (RX_UPD_TIMESTAMP, FS_UPD_TIMESTAMP, SCRIPTS_UPD_TIMESTAMP). Output measures use SUM for 11 fields and MAX for 3 timestamp fields.</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Manipulation</td>
-<td style="padding:8px;border:1px solid #ddd;">7 projection nodes with field selection and filtering, 4 calculated attributes (CAL_WEEK_ENDING_DATE with date formula, CAL_SCRIPTS_90AS3 with arithmetic expression, CAL_COMP_FLAG with conditional logic, CAL_WEEK_NUMBER with string function, CAL_PRCTR with CASE statement)</td>
+<td style="padding:8px;border:1px solid #ddd;">3 calculated fields (CAL_WEEK_ENDING_DATE using date arithmetic and string functions, CAL_SCRIPTS_90AS3 using arithmetic formula, CAL_COMP_FLAG using IF/ISNULL/MAX logic, CAL_WEEK_NUMBER using RIGHTSTR, CAL_PRCTR using CASE statement). 6 filter conditions across projection nodes.</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Conditional Logic</td>
-<td style="padding:8px;border:1px solid #ddd;">6 conditional constructs - 4 filter conditions (FLASH: RETAILSTOREID range and BUSINESSDAYDATE range, COMP_FLAG: COMP_VER equality, HIERARCHY: PARNODE pattern match and HRYVALTO equality, COMP_NONCOMP_STORE_ATTR: PRCTR IN list), 2 calculated field conditions (CAL_COMP_FLAG: IF/ISNULL/MAX logic, CAL_PRCTR: CASE statement with 3 branches)</td>
+<td style="padding:8px;border:1px solid #ddd;">3 conditional expressions (IF statement in CAL_COMP_FLAG, CASE statement in CAL_PRCTR, filter conditions with AND/OR logic in FLASH projection). 6 filter nodes with complex predicates (range filters, pattern matching, IN list filters).</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Workflow Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">2 parallel processing branches (main sales branch with 10 nodes, employee discount branch with 6 nodes) converging at Union_1, followed by profit center text enrichment and final aggregation - total 16 nodes in sequence</td>
+<td style="padding:8px;border:1px solid #ddd;">Multi-branch architecture with 2 parallel processing paths (main sales stream through 10 nodes, employee discount branch through 3 nodes) converging at Union_1, followed by final enrichment. 5 input variables with 2 using scalar function derivation rules.</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Performance Considerations</td>
-<td style="padding:8px;border:1px solid #ddd;">Filter pushdown enabled in 4 projection nodes, Left Outer Joins preserve primary data while enriching with master data, EMPLOYEE_DISCOUNT aggregation pre-summarizes before union to reduce data volume, enforceSqlExecution=true forces SQL engine execution, COLUMN_ENGINE expression language for calculated attributes, cross-client execution enabled</td>
+<td style="padding:8px;border:1px solid #ddd;">Enforces SQL execution (enforceSqlExecution="true"). Filter pushdown in 6 projection nodes reduces data volume early. Left outer joins preserve data completeness while minimizing join overhead. No explicit partitioning or indexing defined at view level (inherited from base tables). HANA Calculation Engine used for aggregation and calculated fields.</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Volume Handling</td>
-<td style="padding:8px;border:1px solid #ddd;">Parameterized date range filtering (IP_WEEK_ENDING_FROM to IP_WEEK_ENDING_TO) and timestamp filtering (IP_UPD_TIMESTAMP_FROM to IP_UPD_TIMESTAMP_TO) to control data volume, store ID range exclusion (20000-24999) to filter test stores</td>
+<td style="padding:8px;border:1px solid #ddd;">Volume determined by date range variables (IP_WEEK_ENDING_FROM/TO) and update timestamp filters (IP_UPD_TIMESTAMP_FROM/TO). Typical weekly flash reporting scope. Store filter excludes range 20000-24999. Aggregation reduces granularity for employee discount branch.</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Dependency Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">3 scalar function dependencies for parameter derivation (SFN_ACTUALS_COMP_FLAG for IP_VERSION, SFN_CURRENT_WEEK_START_DATE for IP_WEEK_ENDING_FROM, SFN_CURRENT_WEEK_END_DATE for IP_WEEK_ENDING_TO), 7 calculation view dependencies, variable mapping to 2 source view parameters (IP_UPD_TIMESTAMP_FROM and IP_UPD_TIMESTAMP_TO mapped to CV_BASE_FIN_FLASH_SALES_CAR)</td>
+<td style="padding:8px;border:1px solid #ddd;">3 scalar function dependencies for variable derivation (SFN_ACTUALS_COMP_FLAG, SFN_CURRENT_WEEK_START_DATE, SFN_CURRENT_WEEK_END_DATE). 6 base calculation view dependencies across 3 CVS_FRIP schema packages. Variable mapping to 2 base view parameters (IP_UPD_TIMESTAMP_FROM/TO to CV_BASE_FIN_FLASH_SALES_CAR).</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Overall Complexity Score</td>
-<td style="padding:8px;border:1px solid #ddd;">78</td>
+<td style="padding:8px;border:1px solid #ddd;">72</td>
 </tr>
 </table>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">6. Sensitive and Privacy Data Assessment</h3>
 
-<table style="border-collapse:collapse;width:100%;margin-bottom:15px;">
-<tr>
-<th style="padding:8px;border:1px solid #ddd;background:#1f4e79;color:white;text-align:left;">Field Name</th>
-<th style="padding:8px;border:1px solid #ddd;background:#1f4e79;color:white;text-align:left;">Sensitive Classification</th>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">CITY</td>
-<td style="padding:8px;border:1px solid #ddd;">PII - Geographic Location</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">STATE</td>
-<td style="padding:8px;border:1px solid #ddd;">PII - Geographic Location</td>
-</tr>
-</table>
+No sensitive data found
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">7. Key Outputs</h3>
 
 <ul>
-<li>The calculation view outputs a comprehensive weekly flash sales dataset with 52 fields including 26 attributes (client, store ID, profit center, business day date, retail calendar dimensions, comp flags, geographic hierarchy, store attributes) and 15 measures (front store sales amount, discount amount, pharmacy sales amount, front store units, pharmacy prescription counts by type, scripts 90as3, employee discount amount, CVD amount and units, update timestamps).</li>
-<li>The output supports weekly flash reporting for retail operations by providing aggregated sales and pharmacy metrics at store, district, region, division, and market levels, enabling performance analysis across organizational hierarchies and time periods with comp store identification for year-over-year comparisons.</li>
-<li>The view is consumed through SAP HANA SQL queries, BEx Analyzer, Analysis for Office, SAP Analytics Cloud, or BusinessObjects reports, with parameterized execution allowing users to specify version, date range, and timestamp filters for flexible reporting scenarios.</li>
-<li>The dual-branch architecture separately handles regular store sales and employee discount allocations to virtual comp/non-comp stores (profit centers 0000562075 and 0000562076), then combines them via union to provide a complete picture of weekly flash performance including both actual store transactions and aggregated employee discount impacts.</li>
+<li>The calculation view outputs a comprehensive weekly flash sales dataset with 52 fields including 26 dimensional attributes (store, calendar, geography, hierarchy) and 15 measures (sales amounts, units, prescription counts, timestamps), aggregated at the store-day-week level for retail and pharmacy operations.</li>
+<li>Outputs support weekly flash sales reporting and analysis for retail business stakeholders, enabling comparison of front store versus pharmacy performance, tracking of comparable store sales flags, monitoring of prescription volumes including 90-day scripts, and analysis across organizational hierarchies (division, area, region, district).</li>
+<li>The view is consumed through direct SQL queries, BEx reporting tools, SAP Analytics Cloud, or other BI platforms that can access HANA calculation views, providing real-time visibility into weekly sales performance with drill-down capabilities across multiple dimensions including emerging market indicators, report markets, and profit centers.</li>
 </ul>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">8. API Cost Calculations</h3>
 
-API COST : 0.9876 USD
+API COST : 0.8832 USD
