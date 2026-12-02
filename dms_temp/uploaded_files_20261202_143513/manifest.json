@@ -454,7 +454,10 @@
       "output_extension": ".sql",
       "extra_inputs": {},
       "chain_inputs": {},
-      "last_run_utc": "2026-12-02T14:40:31.017830+00:00"
+      "last_run_utc": "2026-12-02T14:40:31.017830+00:00",
+      "consolidated_path": "dms_output/convert/Consolidated_Convert_uploaded_files_20261202_143513.md",
+      "consolidated_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/convert/Consolidated_Convert_uploaded_files_20261202_143513.md",
+      "merged_utc": "2026-12-02T14:40:41.005872+00:00"
     }
   }
 }
