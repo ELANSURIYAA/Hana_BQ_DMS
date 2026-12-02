@@ -13,169 +13,445 @@
       "github_path": "dms_temp/24xml_20261202_073347/extracted/sql-procedure-acc-CVS_FRIP-Procedure-FI--STP_WSS_FLASH_SALES.txt",
       "size_bytes": 8487,
       "base_name": "sql-procedure-acc-CVS_FRIP-Procedure-FI--STP_WSS_FLASH_SALES",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_sql-procedure-acc-CVS_FRIP-Procedure-FI--STP_WSS_FLASH_SALES.md",
+          "output_path": "dms_output/sp/Document_sql-procedure-acc-CVS_FRIP-Procedure-FI--STP_WSS_FLASH_SALES.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_sql-procedure-acc-CVS_FRIP-Procedure-FI--STP_WSS_FLASH_SALES.md",
+          "aava_execution_id": "20281a7e-99a8-4099-ae73-e6d1926348ed",
+          "api_cost_usd": 0.0,
+          "seconds": 30.8,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base-FS_SALES-tlogf.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base-FS_SALES-tlogf.txt",
       "size_bytes": 8678,
       "base_name": "xml_acc_cv_base-FS_SALES-tlogf",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base-FS_SALES-tlogf.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base-FS_SALES-tlogf.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base-FS_SALES-tlogf.md",
+          "aava_execution_id": "26106f3b-a882-4c3b-b4a7-43b362e4b31a",
+          "api_cost_usd": 0.0,
+          "seconds": 21.5,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_MD_RCALWEEK_S4.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_MD_RCALWEEK_S4.txt",
       "size_bytes": 6049,
       "base_name": "xml_acc_cv_base_MD_RCALWEEK_S4",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_MD_RCALWEEK_S4.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_MD_RCALWEEK_S4.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_MD_RCALWEEK_S4.md",
+          "aava_execution_id": "3fecec52-3cee-4e6c-a4e2-15ccaf584ec8",
+          "api_cost_usd": 0.0,
+          "seconds": 19.4,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_NAVIX.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_NAVIX.txt",
       "size_bytes": 3849,
       "base_name": "xml_acc_cv_base_NAVIX",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_NAVIX.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_NAVIX.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_NAVIX.md",
+          "aava_execution_id": "294baf5b-e987-4aee-8e49-e22e0cb49746",
+          "api_cost_usd": 0.0,
+          "seconds": 19.2,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_parameters-FS-RETAIL_TYPE-ztfirp_flash_prm.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_parameters-FS-RETAIL_TYPE-ztfirp_flash_prm.txt",
       "size_bytes": 3878,
       "base_name": "xml_acc_cv_base_parameters-FS-RETAIL_TYPE-ztfirp_flash_prm",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_parameters-FS-RETAIL_TYPE-ztfirp_flash_prm.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_parameters-FS-RETAIL_TYPE-ztfirp_flash_prm.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_parameters-FS-RETAIL_TYPE-ztfirp_flash_prm.md",
+          "aava_execution_id": "3af49b5a-82e6-4802-bc51-1b255a28d2cb",
+          "api_cost_usd": 0.0,
+          "seconds": 19.6,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_parameters-FS_DISCOUNT_TYPES.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_parameters-FS_DISCOUNT_TYPES.txt",
       "size_bytes": 3878,
       "base_name": "xml_acc_cv_base_parameters-FS_DISCOUNT_TYPES",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_parameters-FS_DISCOUNT_TYPES.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_parameters-FS_DISCOUNT_TYPES.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_parameters-FS_DISCOUNT_TYPES.md",
+          "aava_execution_id": "37ee1978-7bed-4952-b30e-a4a693bd68c1",
+          "api_cost_usd": 0.0,
+          "seconds": 19.3,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_parameters-FS_RETAIL_TYPES.xml",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_parameters-FS_RETAIL_TYPES.xml",
       "size_bytes": 3878,
       "base_name": "xml_acc_cv_base_parameters-FS_RETAIL_TYPES",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_parameters-FS_RETAIL_TYPES.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_parameters-FS_RETAIL_TYPES.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_parameters-FS_RETAIL_TYPES.md",
+          "aava_execution_id": "7c2bbc4f-9576-40cf-be96-e9842349f6b7",
+          "api_cost_usd": 0.0,
+          "seconds": 24.7,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_parameters-RX_RETAIL_TYPES-COVID.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_parameters-RX_RETAIL_TYPES-COVID.txt",
       "size_bytes": 3878,
       "base_name": "xml_acc_cv_base_parameters-RX_RETAIL_TYPES-COVID",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_parameters-RX_RETAIL_TYPES-COVID.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_parameters-RX_RETAIL_TYPES-COVID.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_parameters-RX_RETAIL_TYPES-COVID.md",
+          "aava_execution_id": "4fa76624-d2c2-48e0-9728-c231039444e5",
+          "api_cost_usd": 0.0,
+          "seconds": 19.6,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_parameters-RX_RETAIL_TYPES.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_parameters-RX_RETAIL_TYPES.txt",
       "size_bytes": 3878,
       "base_name": "xml_acc_cv_base_parameters-RX_RETAIL_TYPES",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_parameters-RX_RETAIL_TYPES.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_parameters-RX_RETAIL_TYPES.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_parameters-RX_RETAIL_TYPES.md",
+          "aava_execution_id": "8f77d0f4-2bda-46f5-90aa-c6fca5f30cdb",
+          "api_cost_usd": 0.0,
+          "seconds": 24.5,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_SCRIPTS-tlogf_x.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_SCRIPTS-tlogf_x.txt",
       "size_bytes": 8601,
       "base_name": "xml_acc_cv_base_SCRIPTS-tlogf_x",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_SCRIPTS-tlogf_x.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_SCRIPTS-tlogf_x.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_SCRIPTS-tlogf_x.md",
+          "aava_execution_id": "1e3524cc-2739-42db-981e-8873bbbcdf7f",
+          "api_cost_usd": 0.0,
+          "seconds": 19.8,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_tlogf-EMP_DISC_TYPES.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_tlogf-EMP_DISC_TYPES.txt",
       "size_bytes": 3878,
       "base_name": "xml_acc_cv_base_tlogf-EMP_DISC_TYPES",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_tlogf-EMP_DISC_TYPES.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_tlogf-EMP_DISC_TYPES.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_tlogf-EMP_DISC_TYPES.md",
+          "aava_execution_id": "aacb7f4f-931b-4203-9f41-515e1c8c506a",
+          "api_cost_usd": 0.0,
+          "seconds": 20.4,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_tlogf-EMP_DISCOUNT.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_tlogf-EMP_DISCOUNT.txt",
       "size_bytes": 8678,
       "base_name": "xml_acc_cv_base_tlogf-EMP_DISCOUNT",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_tlogf-EMP_DISCOUNT.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_tlogf-EMP_DISCOUNT.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_tlogf-EMP_DISCOUNT.md",
+          "aava_execution_id": "2ec95459-8070-4a8b-8b6d-232bf07428bc",
+          "api_cost_usd": 0.0,
+          "seconds": 20.5,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_tlogf-EMP_DISCOUNTS.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_tlogf-EMP_DISCOUNTS.txt",
       "size_bytes": 8678,
       "base_name": "xml_acc_cv_base_tlogf-EMP_DISCOUNTS",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_tlogf-EMP_DISCOUNTS.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_tlogf-EMP_DISCOUNTS.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_tlogf-EMP_DISCOUNTS.md",
+          "aava_execution_id": "1db4a853-1484-4dab-8721-d284d6397e2e",
+          "api_cost_usd": 0.0,
+          "seconds": 20.9,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_tlogf-FS-DISCOUNT.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_tlogf-FS-DISCOUNT.txt",
       "size_bytes": 8678,
       "base_name": "xml_acc_cv_base_tlogf-FS-DISCOUNT",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_tlogf-FS-DISCOUNT.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_tlogf-FS-DISCOUNT.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_tlogf-FS-DISCOUNT.md",
+          "aava_execution_id": "35603e2b-36cd-43a7-b518-c039479575cc",
+          "api_cost_usd": 0.0,
+          "seconds": 19.3,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_tlogf-FS_SALES.xml",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_tlogf-FS_SALES.xml",
       "size_bytes": 8678,
       "base_name": "xml_acc_cv_base_tlogf-FS_SALES",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_tlogf-FS_SALES.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_tlogf-FS_SALES.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_tlogf-FS_SALES.md",
+          "aava_execution_id": "471eb3eb-c980-43c5-a385-285fd2c26390",
+          "api_cost_usd": 0.0,
+          "seconds": 20.7,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_tlogf-RX_SALES.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_tlogf-RX_SALES.txt",
       "size_bytes": 8678,
       "base_name": "xml_acc_cv_base_tlogf-RX_SALES",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_tlogf-RX_SALES.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_tlogf-RX_SALES.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_tlogf-RX_SALES.md",
+          "aava_execution_id": "06f570f2-3793-4961-9469-5ac3fca87e5b",
+          "api_cost_usd": 0.0,
+          "seconds": 19.3,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_tlogf_COVID_sales.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_tlogf_COVID_sales.txt",
       "size_bytes": 8522,
       "base_name": "xml_acc_cv_base_tlogf_COVID_sales",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_tlogf_COVID_sales.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_tlogf_COVID_sales.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_tlogf_COVID_sales.md",
+          "aava_execution_id": "9dda0c49-a1c8-400c-a4ba-51a1dc2541e3",
+          "api_cost_usd": 0.0,
+          "seconds": 19.7,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_base_tlogf_x-SCRIPTS.xml",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_base_tlogf_x-SCRIPTS.xml",
       "size_bytes": 8601,
       "base_name": "xml_acc_cv_base_tlogf_x-SCRIPTS",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_tlogf_x-SCRIPTS.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_tlogf_x-SCRIPTS.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_tlogf_x-SCRIPTS.md",
+          "aava_execution_id": "a2e85a8c-e8fd-4b17-9951-f6846cd7b995",
+          "api_cost_usd": 0.0,
+          "seconds": 19.5,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_comp_fin_flash.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_comp_fin_flash.txt",
       "size_bytes": 108495,
       "base_name": "xml_acc_cv_comp_fin_flash",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_comp_fin_flash.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_comp_fin_flash.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_comp_fin_flash.md",
+          "aava_execution_id": "73b9a267-b68a-43ec-b344-b635fd64ffa3",
+          "api_cost_usd": 0.0,
+          "seconds": 24.6,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_comp_fin_flash_combined_static.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_comp_fin_flash_combined_static.txt",
       "size_bytes": 276160,
       "base_name": "xml_acc_cv_comp_fin_flash_combined_static",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_comp_fin_flash_combined_static.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_comp_fin_flash_combined_static.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_comp_fin_flash_combined_static.md",
+          "aava_execution_id": "d91f7005-6ceb-4c95-b8c9-df23b4a1ed70",
+          "api_cost_usd": 0.0,
+          "seconds": 19.1,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_comp_fin_flash_static_tbl_wss_flash_sales.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_comp_fin_flash_static_tbl_wss_flash_sales.txt",
       "size_bytes": 24825,
       "base_name": "xml_acc_cv_comp_fin_flash_static_tbl_wss_flash_sales",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_comp_fin_flash_static_tbl_wss_flash_sales.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_comp_fin_flash_static_tbl_wss_flash_sales.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_comp_fin_flash_static_tbl_wss_flash_sales.md",
+          "aava_execution_id": "c83078a1-cbca-4370-b39e-48fe4734db12",
+          "api_cost_usd": 0.0,
+          "seconds": 19.4,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_comp_flash_sales-VT-table-CV.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_comp_flash_sales-VT-table-CV.txt",
       "size_bytes": 72253,
       "base_name": "xml_acc_cv_comp_flash_sales-VT-table-CV",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_comp_flash_sales-VT-table-CV.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_comp_flash_sales-VT-table-CV.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_comp_flash_sales-VT-table-CV.md",
+          "aava_execution_id": "2d0b80cd-aaab-4966-a8f7-7e2955defc77",
+          "api_cost_usd": 0.0,
+          "seconds": 19.7,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_cv_cons_weekly_flash_report_static.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_cv_cons_weekly_flash_report_static.txt",
       "size_bytes": 43019,
       "base_name": "xml_acc_cv_cons_weekly_flash_report_static",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_cons_weekly_flash_report_static.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_cons_weekly_flash_report_static.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_cons_weekly_flash_report_static.md",
+          "aava_execution_id": "61f69105-e3a2-46f7-863a-e8c980952fb3",
+          "api_cost_usd": 0.0,
+          "seconds": 24.6,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "xml_acc_FLASH_SALES_VT_CAR.txt",
       "github_path": "dms_temp/24xml_20261202_073347/extracted/xml_acc_FLASH_SALES_VT_CAR.txt",
       "size_bytes": 11711,
       "base_name": "xml_acc_FLASH_SALES_VT_CAR",
-      "steps": {}
+      "steps": {
+        "documentation": {
+          "status": "success",
+          "output_name": "Document_xml_acc_FLASH_SALES_VT_CAR.md",
+          "output_path": "dms_output/sp/Document_xml_acc_FLASH_SALES_VT_CAR.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_FLASH_SALES_VT_CAR.md",
+          "aava_execution_id": "4d1e2bb6-3787-44d7-b71f-73b1ecb63cb0",
+          "api_cost_usd": 0.0,
+          "seconds": 20.9,
+          "error": null
+        }
+      }
     }
   ],
-  "skipped": []
+  "skipped": [],
+  "steps_config": {
+    "documentation": {
+      "agent_id": "59258",
+      "agent_input_name": "source_file",
+      "output_folder": "dms_output/sp",
+      "output_file_prefix": "Document_",
+      "output_extension": ".md",
+      "extra_inputs": {},
+      "chain_inputs": {},
+      "last_run_utc": "2026-12-02T07:37:32.545718+00:00"
+    }
+  }
 }
