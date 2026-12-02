@@ -1,0 +1,200 @@
+WITH 
+-- Customer Dimension Preparation
+customer_dimension AS (
+    SELECT 
+        customer_id,
+        first_name,
+        last_name,
+        email,
+        state,
+        CASE 
+            WHEN age BETWEEN 18 AND 25 THEN '18-25'
+            WHEN age BETWEEN 26 AND 35 THEN '26-35'
+            WHEN age BETWEEN 36 AND 45 THEN '36-45'
+            WHEN age BETWEEN 46 AND 55 THEN '46-55'
+            ELSE '55+'
+        END AS age_group,
+        registration_date
+    FROM customer_master
+),
+
+-- Sales Transaction Analysis
+sales_analysis AS (
+    SELECT 
+        customer_id,
+        COUNT(DISTINCT order_id) AS total_orders,
+        SUM(total_sale_amount) AS total_revenue,
+        AVG(total_sale_amount) AS average_order_value,
+        COUNT(DISTINCT product_category) AS unique_product_categories,
+        MIN(order_date) AS first_purchase_date,
+        MAX(order_date) AS last_purchase_date,
+        SUM(quantity_sold) AS total_units_sold
+    FROM sales_transactions
+    GROUP BY customer_id
+),
+
+-- Product Performance Analysis
+product_performance AS (
+    SELECT 
+        product_category,
+        SUM(total_sale_amount) AS category_total_revenue,
+        SUM(quantity_sold) AS category_total_units,
+        AVG(unit_price) AS average_unit_price,
+        COUNT(DISTINCT product_id) AS unique_products
+    FROM sales_transactions
+    GROUP BY product_category
+),
+
+-- Seasonal Sales Trend
+seasonal_sales AS (
+    SELECT 
+        EXTRACT(YEAR FROM order_date) AS sales_year,
+        EXTRACT(MONTH FROM order_date) AS sales_month,
+        SUM(total_sale_amount) AS monthly_revenue,
+        SUM(quantity_sold) AS monthly_units_sold,
+        COUNT(DISTINCT customer_id) AS active_customers
+    FROM sales_transactions
+    GROUP BY 
+        EXTRACT(YEAR FROM order_date),
+        EXTRACT(MONTH FROM order_date)
+),
+
+-- Regional Performance
+regional_performance AS (
+    SELECT 
+        state,
+        SUM(total_sale_amount) AS state_total_revenue,
+        COUNT(DISTINCT customer_id) AS state_total_customers,
+        AVG(total_sale_amount) AS state_average_order_value
+    FROM sales_transactions
+    GROUP BY state
+),
+
+-- Customer Lifetime Value Calculation
+customer_lifetime_value AS (
+    SELECT 
+        customer_id,
+        total_revenue,
+        total_orders,
+        CASE 
+            WHEN total_revenue > 10000 THEN 'Premium'
+            WHEN total_revenue BETWEEN 5000 AND 10000 THEN 'Gold'
+            WHEN total_revenue BETWEEN 1000 AND 5000 THEN 'Silver'
+            ELSE 'Bronze'
+        END AS customer_segment,
+        ROUND(
+            (total_revenue / NULLIFZERO(total_orders)) * 
+            (CASE 
+                WHEN total_orders > 10 THEN 1.5
+                WHEN total_orders > 5 THEN 1.2
+                ELSE 1
+            END),
+            2
+        ) AS customer_value_score
+    FROM sales_analysis
+),
+
+-- Advanced Customer Segmentation
+customer_segmentation AS (
+    SELECT 
+        cd.customer_id,
+        cd.first_name,
+        cd.last_name,
+        cd.age_group,
+        cd.state,
+        sa.total_orders,
+        sa.total_revenue,
+        sa.average_order_value,
+        sa.unique_product_categories,
+        clv.customer_segment,
+        clv.customer_value_score,
+        
+        -- Performance Ranking
+        DENSE_RANK() OVER (ORDER BY sa.total_revenue DESC) AS revenue_rank,
+        PERCENT_RANK() OVER (ORDER BY sa.total_orders) AS order_frequency_percentile,
+        
+        -- Purchase Behavior Indicators
+        CASE 
+            WHEN sa.total_orders = 1 THEN 'One-time Buyer'
+            WHEN sa.total_orders BETWEEN 2 AND 5 THEN 'Occasional Buyer'
+            WHEN sa.total_orders > 5 THEN 'Frequent Buyer'
+        END AS purchase_behavior,
+        
+        -- Recency Calculation
+        DATEDIFF(
+            MONTH, 
+            sa.last_purchase_date, 
+            CURRENT_DATE
+        ) AS months_since_last_purchase,
+        
+        -- Cross-Category Engagement
+        ROUND(
+            sa.unique_product_categories / 
+            NULLIFZERO(sa.total_orders),
+            2
+        ) AS category_diversity_index
+    FROM customer_dimension cd
+    JOIN sales_analysis sa ON cd.customer_id = sa.customer_id
+    JOIN customer_lifetime_value clv ON cd.customer_id = clv.customer_id
+),
+
+-- Comprehensive Performance Metrics
+comprehensive_performance AS (
+    SELECT 
+        cs.*,
+        pp.product_category AS top_category,
+        pp.category_total_revenue,
+        rp.state_total_revenue,
+        ss.monthly_revenue AS recent_monthly_revenue,
+        
+        -- Advanced Performance Scoring
+        ROUND(
+            (cs.total_revenue / 1000) * 0.4 +
+            (cs.total_orders * 5) * 0.3 +
+            (cs.unique_product_categories * 10) * 0.3,
+            2
+        ) AS comprehensive_performance_score
+    FROM customer_segmentation cs
+    JOIN product_performance pp ON 1=1
+    JOIN regional_performance rp ON cs.state = rp.state
+    JOIN seasonal_sales ss ON 1=1
+)
+
+-- Final Output with Comprehensive Analysis
+SELECT 
+    customer_id,
+    first_name,
+    last_name,
+    age_group,
+    state,
+    customer_segment,
+    total_orders,
+    total_revenue,
+    average_order_value,
+    unique_product_categories,
+    top_category,
+    category_total_revenue,
+    state_total_revenue,
+    recent_monthly_revenue,
+    revenue_rank,
+    order_frequency_percentile,
+    purchase_behavior,
+    months_since_last_purchase,
+    category_diversity_index,
+    customer_value_score,
+    comprehensive_performance_score,
+    
+    -- Predictive Potential Indicator
+    CASE 
+        WHEN comprehensive_performance_score > 80 THEN 'High Potential'
+        WHEN comprehensive_performance_score BETWEEN 50 AND 80 THEN 'Medium Potential'
+        ELSE 'Low Potential'
+    END AS customer_potential
+FROM comprehensive_performance
+WHERE 
+    total_revenue > 1000 AND
+    total_orders > 2
+ORDER BY 
+    comprehensive_performance_score DESC,
+    total_revenue DESC
+QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_segment ORDER BY comprehensive_performance_score DESC) <= 100;
