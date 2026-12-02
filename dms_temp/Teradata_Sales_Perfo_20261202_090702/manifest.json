@@ -40,7 +40,10 @@
       "output_extension": ".md",
       "extra_inputs": {},
       "chain_inputs": {},
-      "last_run_utc": "2026-12-02T09:08:39.265813+00:00"
+      "last_run_utc": "2026-12-02T09:08:39.265813+00:00",
+      "consolidated_path": "dms_output/sp/Consolidated_Documentation_Teradata_Sales_Perfo_20261202_090702.md",
+      "consolidated_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Consolidated_Documentation_Teradata_Sales_Perfo_20261202_090702.md",
+      "merged_utc": "2026-12-02T09:08:44.321838+00:00"
     }
   }
 }
