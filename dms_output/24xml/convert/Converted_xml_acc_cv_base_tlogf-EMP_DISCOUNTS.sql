@@ -58,4 +58,4 @@ GROUP BY
   DISCTYPECODE,
   TRANSCURRENCY;
 
--- API Cost: 0.00 dollars
+-- API Cost: $0.00
