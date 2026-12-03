@@ -454,7 +454,10 @@
       "output_extension": ".md",
       "extra_inputs": {},
       "chain_inputs": {},
-      "last_run_utc": "2026-12-03T18:30:49.971346+00:00"
+      "last_run_utc": "2026-12-03T18:30:49.971346+00:00",
+      "consolidated_path": "dms_output/sp/Consolidated_Documentation_m_HANA_zip_test-uploaded-24xml_20261203_181750.md",
+      "consolidated_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Consolidated_Documentation_m_HANA_zip_test-uploaded-24xml_20261203_181750.md",
+      "merged_utc": "2026-12-03T18:30:59.923467+00:00"
     }
   }
 }
