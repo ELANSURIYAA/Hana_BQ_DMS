@@ -20,26 +20,26 @@
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">1. Overview of Program</h3>
 
-CV_BASE_TLOGF is a HANA Calculation View designed to provide a base reporting layer for retail transaction log data sourced from the /POSDW/TLOGF flat table. The view filters and aggregates transaction records based on specific business criteria including record qualifiers, transaction types, and workstation IDs to support retail sales and discount analysis reporting.
+CV_BASE_TLOGF is a HANA Calculation View that serves as a base reporting view for transaction log data from the /POSDW/TLOGF flat table. The view filters and aggregates retail transaction data based on specific record qualifiers, transaction types, and workstation criteria to support retail sales and discount analysis reporting.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">2. Code Structure and Design</h3>
 
-<b>Structure:</b> The calculation view follows a simple single-node architecture with one Projection node that reads from the base table /POSDW/TLOGF in the SAPABAP1 schema, applies multiple filter conditions, and exposes the filtered dataset as an aggregation-enabled output view. The view is configured as a CUBE data category with aggregation capabilities for measure fields.
+<b>Structure:</b> The calculation view implements a single-layer projection node that reads from the /POSDW/TLOGF database table in the SAPABAP1 schema, applies multiple filter conditions, and exposes filtered attributes and aggregated measures for downstream consumption. The view is configured as a CUBE data category with aggregation output type, enabling analytical queries with sum aggregation on sales and reduction amounts.
 
-<b>Key Components:</b> The asset consists of one Calculation View (CV_BASE_TLOGF) containing a single Projection node (Projection_1) that sources data from the database table /POSDW/TLOGF. The view includes 11 attribute dimensions (MANDT, RETAILSTOREID, BUSINESSDAYDATE, RECORDQUALIFIER, TRANSTYPECODE, WORKSTATIONID, ARCHIVED, RETAILTYPECODE, ZZ_UPD_TIMESTAMP, DISCTYPECODE, TRANSCURRENCY) and 2 base measures (SALESAMOUNT, REDUCTIONAMOUNT) with SUM aggregation. Multiple filter conditions are applied at the Projection node level to restrict data based on RECORDQUALIFIER (IN 5,6), TRANSTYPECODE (NOT IN 1107,1197,1020), WORKSTATIONID (NOT EQUAL 0000000000), ARCHIVED (EQUAL blank), and ZZ_UPD_TIMESTAMP (NOT EQUAL 0).
+<b>Key Components:</b> The asset contains one Projection node (Projection_1) that maps 13 attributes (MANDT, RETAILSTOREID, BUSINESSDAYDATE, RECORDQUALIFIER, TRANSTYPECODE, WORKSTATIONID, ARCHIVED, RETAILTYPECODE, ZZ_UPD_TIMESTAMP, DISCTYPECODE, TRANSCURRENCY) and 2 base measures (SALESAMOUNT, REDUCTIONAMOUNT) from the source table. Filter conditions are applied on RECORDQUALIFIER (IN 5,6), TRANSTYPECODE (NOT IN 1107,1197,1020), WORKSTATIONID (NOT EQUAL 0000000000), ARCHIVED (EQUAL empty string), and ZZ_UPD_TIMESTAMP (NOT EQUAL 0).
 
-<b>Dependencies & Performance:</b> The view has a direct dependency on the SAPABAP1 schema and the /POSDW/TLOGF table, with no external ABAP routines, function modules, or SDA connections. Performance optimization is achieved through early filtering at the Projection node level, reducing the dataset before aggregation, and the view is configured to leverage the HANA Calculation Engine with SQL execution enforcement disabled. The view supports cross-client access (defaultClient="crossClient") and is translation-relevant for multi-language environments.
+<b>Dependencies & Performance:</b> The view depends on the SAPABAP1 schema and the /POSDW/TLOGF database table. Performance is optimized through early filter pushdown at the Projection node level, reducing data volume before aggregation. The view uses the HANA Calculation Engine for aggregation processing with SUM operations on measure fields, and is configured for cross-client access with translationRelevant flag enabled for multi-language support.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">3. Data Flow and Processing Logic</h3>
 
 <div style="width:100%; max-width:100%; overflow-x:auto; overflow-y:hidden;">
 <div style="display:grid; grid-template-columns: repeat(12, max-content); justify-content:start; row-gap:22px; column-gap:6px; font-family:Arial, sans-serif; width:max-content;">
 <div style="grid-column:1; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-START - Source Table /POSDW/TLOGF
+START - /POSDW/TLOGF Table
 </div>
 <div style="grid-column:2; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:3; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Projection Node - Projection_1
+Projection_1 Node
 </div>
 <div style="grid-column:4; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
@@ -55,19 +55,23 @@ Filter WORKSTATIONID NOT EQUAL 0000000000
 </div>
 <div style="grid-column:6; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:5; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Filter ARCHIVED EQUAL blank
+Filter ARCHIVED EQUAL Empty String
 </div>
 <div style="grid-column:4; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:3; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
 Filter ZZ_UPD_TIMESTAMP NOT EQUAL 0
 </div>
-<div style="grid-column:3; grid-row:4; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:3; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Aggregation - SUM(SALESAMOUNT), SUM(REDUCTIONAMOUNT)
+<div style="grid-column:2; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
+<div style="grid-column:1; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Aggregate SALESAMOUNT (SUM)
 </div>
-<div style="grid-column:4; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:5; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-END - Output Aggregation View
+<div style="grid-column:1; grid-row:4; text-align:center; line-height:10px;">|<br>v</div>
+<div style="grid-column:1; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Aggregate REDUCTIONAMOUNT (SUM)
+</div>
+<div style="grid-column:2; grid-row:5; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
+<div style="grid-column:3; grid-row:5; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+END - CV_BASE_TLOGF Output
 </div>
 </div>
 </div>
@@ -87,91 +91,91 @@ END - Output Aggregation View
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Client identifier</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Retail store identifier</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Business day date</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">RECORDQUALIFIER</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">RECORDQUALIFIER</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - IN (5, 6)</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with Filter - IN (5, 6)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">TRANSTYPECODE</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">TRANSTYPECODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - NOT IN (1107, 1197, 1020)</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with Filter - NOT IN (1107, 1197, 1020)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">WORKSTATIONID</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">WORKSTATIONID</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - NOT EQUAL 0000000000</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with Filter - NOT EQUAL 0000000000</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">SALESAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation - SUM</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation - SUM</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">ARCHIVED</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">ARCHIVED</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - EQUAL blank (empty string)</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with Filter - EQUAL empty string</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILTYPECODE</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILTYPECODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Retail type code</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - NOT EQUAL 0</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment with Filter - NOT EQUAL 0</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">DISCTYPECODE</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">DISCTYPECODE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Discount type code</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">TRANSCURRENCY</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF</td>
 <td style="padding:8px;border:1px solid #ddd;">TRANSCURRENCY</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Transaction currency</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
 </tr>
 </table>
 
@@ -184,27 +188,27 @@ END - Output Aggregation View
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Number of Objects/Nodes</td>
-<td style="padding:8px;border:1px solid #ddd;">1 Projection Node</td>
+<td style="padding:8px;border:1px solid #ddd;">1 (Projection_1)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Sources Used</td>
-<td style="padding:8px;border:1px solid #ddd;">1 source table (/POSDW/TLOGF from SAPABAP1 schema)</td>
+<td style="padding:8px;border:1px solid #ddd;">1 (/POSDW/TLOGF table in SAPABAP1 schema)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Joins</td>
-<td style="padding:8px;border:1px solid #ddd;">0 joins</td>
+<td style="padding:8px;border:1px solid #ddd;">0 (No joins present)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Temporary/Cached Data</td>
-<td style="padding:8px;border:1px solid #ddd;">0 intermediate result sets</td>
+<td style="padding:8px;border:1px solid #ddd;">0 (No intermediate result sets)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Aggregate Functions</td>
-<td style="padding:8px;border:1px solid #ddd;">2 measures with SUM aggregation (SALESAMOUNT, REDUCTIONAMOUNT)</td>
+<td style="padding:8px;border:1px solid #ddd;">2 (SUM on SALESAMOUNT, SUM on REDUCTIONAMOUNT)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Manipulation</td>
-<td style="padding:8px;border:1px solid #ddd;">5 filter conditions applied at Projection node (RECORDQUALIFIER, TRANSTYPECODE, WORKSTATIONID, ARCHIVED, ZZ_UPD_TIMESTAMP)</td>
+<td style="padding:8px;border:1px solid #ddd;">5 filter conditions (RECORDQUALIFIER, TRANSTYPECODE, WORKSTATIONID, ARCHIVED, ZZ_UPD_TIMESTAMP)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Conditional Logic</td>
@@ -212,23 +216,23 @@ END - Output Aggregation View
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Workflow Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Simple single-node workflow with no nested views or chained dependencies</td>
+<td style="padding:8px;border:1px solid #ddd;">Low - Single projection node with direct mapping and filtering</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Performance Considerations</td>
-<td style="padding:8px;border:1px solid #ddd;">Early filtering at Projection node reduces dataset before aggregation; HANA Calculation Engine enabled; SQL execution enforcement disabled; cross-client access configured</td>
+<td style="padding:8px;border:1px solid #ddd;">Early filter pushdown at Projection node, HANA Calculation Engine for aggregation, cross-client access enabled</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Volume Handling</td>
-<td style="padding:8px;border:1px solid #ddd;">Not specified in metadata; depends on /POSDW/TLOGF table volume and filter selectivity</td>
+<td style="padding:8px;border:1px solid #ddd;">Not specified in the asset</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Dependency Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Single direct dependency on SAPABAP1./POSDW/TLOGF table; no ABAP routines, function modules, BW variables, or SDA connections</td>
+<td style="padding:8px;border:1px solid #ddd;">Depends on SAPABAP1 schema and /POSDW/TLOGF table; no external ABAP routines, function modules, or SDA connections</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Overall Complexity Score</td>
-<td style="padding:8px;border:1px solid #ddd;">25 out of 100 (Low complexity - single-node projection with basic filtering and aggregation)</td>
+<td style="padding:8px;border:1px solid #ddd;">25</td>
 </tr>
 </table>
 
@@ -247,12 +251,12 @@ END - Output Aggregation View
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">7. Key Outputs</h3>
 
 <ul>
-<li>The calculation view outputs an aggregated dataset containing 11 dimensional attributes (MANDT, RETAILSTOREID, BUSINESSDAYDATE, RECORDQUALIFIER, TRANSTYPECODE, WORKSTATIONID, ARCHIVED, RETAILTYPECODE, ZZ_UPD_TIMESTAMP, DISCTYPECODE, TRANSCURRENCY) and 2 aggregated measures (SALESAMOUNT and REDUCTIONAMOUNT with SUM aggregation).</li>
-<li>The output supports retail transaction analysis by filtering specific record qualifiers (5 and 6) and excluding certain transaction types (1107, 1197, 1020), enabling business users to analyze valid sales and discount transactions across retail stores and business days.</li>
-<li>The view is configured with visibility="reportingEnabled" and outputViewType="Aggregation", making it consumable through SAP Analytics Cloud, BusinessObjects, BEx Analyzer, Analysis for Office, or direct SQL/OData access from HANA-based reporting tools.</li>
-<li>The cross-client configuration and translation-relevance support multi-client and multi-language reporting scenarios for global retail operations.</li>
+<li>The calculation view outputs 11 dimensional attributes (MANDT, RETAILSTOREID, BUSINESSDAYDATE, RECORDQUALIFIER, TRANSTYPECODE, WORKSTATIONID, ARCHIVED, RETAILTYPECODE, ZZ_UPD_TIMESTAMP, DISCTYPECODE, TRANSCURRENCY) and 2 aggregated measures (SALESAMOUNT, REDUCTIONAMOUNT) for retail transaction analysis.</li>
+<li>The output supports business reporting on retail store sales performance, discount analysis, and transaction type categorization by filtering out specific transaction types and invalid workstation records.</li>
+<li>The view is configured with reportingEnabled visibility, making it consumable by SAP BusinessObjects, SAP Analytics Cloud, BEx Analyzer, Analysis for Office, or direct SQL queries from HANA Studio.</li>
+<li>The aggregated measures enable business users to analyze total sales amounts and reduction amounts across retail stores, business days, and transaction types for operational and financial reporting.</li>
 </ul>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">8. API Cost Calculations</h3>
 
-API COST : 0.0000 USD
+API COST : 0.0324 USD
