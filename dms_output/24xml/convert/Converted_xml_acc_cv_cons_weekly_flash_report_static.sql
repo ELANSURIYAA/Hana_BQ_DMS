@@ -1,6 +1,6 @@
--- File: CV_CONS_WEEKLY_FLASH_REPORT_STATIC.sql
+-- CV_CONS_WEEKLY_FLASH_REPORT_STATIC.sql
 
--- NOTE: Calculation view converted to BigQuery view; input parameters are not supported in views and would require a table function
+-- NOTE: Calculation view converted to BigQuery view. Source view CV_COMP_FIN_FLASH_COMBINED_STATIC must exist in the target dataset.
 CREATE OR REPLACE VIEW `dataset.CV_CONS_WEEKLY_FLASH_REPORT_STATIC`
 OPTIONS (
   description = 'Static FLash Report Report Consumption View'
@@ -54,6 +54,8 @@ WITH WEEKLY_FLASH AS (
     CAL_FS_FORECAST_CORP_VAR,
     CAL_FS_LY_CORP_VAR,
     PROFIT_CENTER_TEXT,
+    CAL_DATA_CATEGORY1,
+    CAL_DATA_CATEGORY2,
     FS_OPEN_DAT,
     RX_OPEN_DAT,
     CAL_COMP_FS_BUDGET_AMOUNT,
