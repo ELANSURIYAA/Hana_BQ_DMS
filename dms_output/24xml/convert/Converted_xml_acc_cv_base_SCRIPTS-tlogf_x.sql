@@ -1,10 +1,4 @@
--- File: CV_BASE_TLOGF_X.sql
-
-CREATE OR REPLACE VIEW `dataset.CV_BASE_TLOGF_X`
-OPTIONS (
-  description = 'Base View for Transaction Log Extensions table'
-)
-AS
+CREATE OR REPLACE VIEW dataset.CV_BASE_TLOGF_X AS
 WITH Projection_1 AS (
   SELECT
     MANDT,
