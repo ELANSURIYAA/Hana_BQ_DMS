@@ -1,6 +1,6 @@
 <div style="border:1px solid #d0d7de;border-radius:6px;overflow:hidden;font-family:Arial,sans-serif;width:100%;margin-bottom:15px;">
     <div style="background:#1f4e79;color:white;padding:10px;font-size:16px;font-weight:bold;">
-        CV_BASE_TLOGF_X - SAP HANA Calculation View Documentation
+        SAP BW HANA Asset Documentation - CV_BASE_TLOGF_X
     </div>
     <table style="border-collapse:collapse;width:100%;">
         <tr>
@@ -20,42 +20,42 @@
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">1. Overview of Program</h3>
 
-CV_BASE_TLOGF_X is a HANA Calculation View that serves as a base dimension view for transaction log extensions data from the retail point-of-sale system. This view filters and projects specific transaction records with record qualifier 25, excluding workstation ID '0000000000' and records with update timestamp 0, to provide a clean dataset of retail transaction attributes including customer type and prescription-related metrics for downstream reporting and analytics.
+CV_BASE_TLOGF_X is a HANA Calculation View of type DIMENSION that serves as a base view for the Transaction Log Extensions table (/POSDW/TLOGF_X). The view filters retail transaction data to include only records with a RECORDQUALIFIER value of 25 and excludes records with WORKSTATIONID '0000000000' and ZZ_UPD_TIMESTAMP value of 0, providing a refined dataset for downstream reporting and analytics on prescription transaction metrics.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">2. Code Structure and Design</h3>
 
-<b>Structure:</b> The calculation view follows a simple single-layer architecture consisting of one Projection node that reads directly from the source table /POSDW/TLOGF_X in the SAPABAP1 schema and applies filter conditions to restrict the dataset. The view is defined as a DIMENSION data category with TREE_BASED calculation scenario type and outputs a projection view type.
+<b>Structure:</b> The calculation view follows a simple single-node architecture consisting of one Projection node (Projection_1) that directly reads from the source table /POSDW/TLOGF_X in the SAPABAP1 schema and applies filter conditions to produce the final output.
 
-<b>Key Components:</b> The primary components include the source data table /POSDW/TLOGF_X (Transaction Log Extensions) and a single Projection_1 calculation view node that performs field selection and filtering. The view includes 14 output attributes covering client, retail store identification, business day date, record qualifier, workstation ID, archive flag, update timestamp, customer type, and various prescription count fields for new and refill prescriptions including generic equivalents.
+<b>Key Components:</b> The asset contains one Projection node that selects 14 attributes from the source table /POSDW/TLOGF_X, including client (MANDT), retail store identifier (RETAILSTOREID), business day date (BUSINESSDAYDATE), record qualifier (RECORDQUALIFIER), workstation identifier (WORKSTATIONID), archive flag (ARCHIVED), update timestamp (ZZ_UPD_TIMESTAMP), customer type (ZZ_CUSTTYPE), and six prescription-related counters (ZZ_RX_CNT_NS, ZZ_RX_CNT_REFILL, ZZ_RX_CNT_GE84_NS, ZZ_RX_CNT_GE84_RE, ZZ_RX_MCRX_GE84_NS, ZZ_RX_MCRX_GE84_RE).
 
-<b>Dependencies & Performance:</b> The view has a direct dependency on the SAPABAP1 schema table /POSDW/TLOGF_X and applies three filter conditions at the Projection node level (RECORDQUALIFIER = '25', WORKSTATIONID != '0000000000', ZZ_UPD_TIMESTAMP != '0') which leverage column store indexing for efficient data retrieval. The view is configured with checkAnalyticPrivileges set to false and enforceSqlExecution set to false, allowing the HANA Calculation Engine to optimize execution. Cross-client access is enabled through the defaultClient="crossClient" setting.
+<b>Dependencies & Performance:</b> The view depends on the HANA database table /POSDW/TLOGF_X in schema SAPABAP1 and applies three single-value filters at the Projection node level to reduce data volume early in the processing pipeline. The view is configured as a DIMENSION type with outputViewType set to Projection, optimized for attribute-based queries. The view uses cross-client access (defaultClient="crossClient") and does not enforce analytic privileges (checkAnalyticPrivileges="false").
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">3. Data Flow and Processing Logic</h3>
 
 <div style="width:100%; max-width:100%; overflow-x:auto; overflow-y:hidden;">
 <div style="display:grid; grid-template-columns: repeat(12, max-content); justify-content:start; row-gap:22px; column-gap:6px; font-family:Arial, sans-serif; width:max-content;">
 <div style="grid-column:1; grid-row:1; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-START: Source Table /POSDW/TLOGF_X
+START - Source Table /POSDW/TLOGF_X (SAPABAP1 Schema)
 </div>
 <div style="grid-column:2; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:3; grid-row:1; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Projection_1: Filter RECORDQUALIFIER = 25
+Projection_1 - Select 14 Attributes
 </div>
 <div style="grid-column:4; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:1; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Filter WORKSTATIONID != 0000000000
+Filter RECORDQUALIFIER = 25
 </div>
 <div style="grid-column:6; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:7; grid-row:1; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Filter ZZ_UPD_TIMESTAMP != 0
+Filter WORKSTATIONID <> 0000000000
 </div>
 <div style="grid-column:7; grid-row:2; text-align:center; line-height:10px;">|<br>v</div>
 <div style="grid-column:7; grid-row:3; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Select 14 Attributes (MANDT, RETAILSTOREID, etc.)
+Filter ZZ_UPD_TIMESTAMP <> 0
 </div>
 <div style="grid-column:6; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
 <div style="grid-column:5; grid-row:3; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-END: Output Projection View CV_BASE_TLOGF_X
+END - Output Calculation View CV_BASE_TLOGF_X
 </div>
 </div>
 </div>
@@ -96,14 +96,14 @@ END: Output Projection View CV_BASE_TLOGF_X
 <td style="padding:8px;border:1px solid #ddd;">RECORDQUALIFIER</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">RECORDQUALIFIER</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - Only records with value = '25' included</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - Include only records where RECORDQUALIFIER = 25</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">WORKSTATIONID</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">WORKSTATIONID</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - Excludes records with value = '0000000000'</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - Exclude records where WORKSTATIONID = 0000000000</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
@@ -117,7 +117,7 @@ END: Output Projection View CV_BASE_TLOGF_X
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - Excludes records with value = '0'</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment with Filter - Exclude records where ZZ_UPD_TIMESTAMP = 0</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
@@ -131,42 +131,42 @@ END: Output Projection View CV_BASE_TLOGF_X
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_NS</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Prescription count new scripts</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Prescription count new script</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_REFILL</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_REFILL</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Prescription count refills</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Prescription count refill</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_NS</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Prescription count generic equivalent 84 new scripts</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Prescription count generic 84 new script</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_RE</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Prescription count generic equivalent 84 refills</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Prescription count generic 84 refill</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_NS</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Multi-care prescription generic equivalent 84 new scripts</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Prescription Medicare Rx generic 84 new script</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_RE</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/TLOGF_X</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Multi-care prescription generic equivalent 84 refills</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Prescription Medicare Rx generic 84 refill</td>
 </tr>
 </table>
 
@@ -179,51 +179,51 @@ END: Output Projection View CV_BASE_TLOGF_X
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Number of Objects/Nodes</td>
-<td style="padding:8px;border:1px solid #ddd;">1 Projection node</td>
+<td style="padding:8px;border:1px solid #ddd;">1 Projection Node</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Sources Used</td>
-<td style="padding:8px;border:1px solid #ddd;">1 source table (/POSDW/TLOGF_X from SAPABAP1 schema)</td>
+<td style="padding:8px;border:1px solid #ddd;">1 Source Table (/POSDW/TLOGF_X in SAPABAP1 schema)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Joins</td>
-<td style="padding:8px;border:1px solid #ddd;">0 joins</td>
+<td style="padding:8px;border:1px solid #ddd;">0 Joins</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Temporary/Cached Data</td>
-<td style="padding:8px;border:1px solid #ddd;">0 intermediate result sets</td>
+<td style="padding:8px;border:1px solid #ddd;">0 Intermediate Result Sets</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Aggregate Functions</td>
-<td style="padding:8px;border:1px solid #ddd;">0 aggregations</td>
+<td style="padding:8px;border:1px solid #ddd;">0 Aggregations (DIMENSION view type)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Manipulation</td>
-<td style="padding:8px;border:1px solid #ddd;">3 filter conditions (RECORDQUALIFIER = '25', WORKSTATIONID != '0000000000', ZZ_UPD_TIMESTAMP != '0'), 14 field projections</td>
+<td style="padding:8px;border:1px solid #ddd;">3 Filter Conditions (RECORDQUALIFIER = 25, WORKSTATIONID <> 0000000000, ZZ_UPD_TIMESTAMP <> 0)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Conditional Logic</td>
-<td style="padding:8px;border:1px solid #ddd;">3 filter conditions applied at Projection node</td>
+<td style="padding:8px;border:1px solid #ddd;">3 Single-Value Filter Conditions</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Workflow Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Simple single-layer projection view with no nested calculation views</td>
+<td style="padding:8px;border:1px solid #ddd;">Simple single-node workflow with direct table access</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Performance Considerations</td>
-<td style="padding:8px;border:1px solid #ddd;">HANA Calculation Engine optimization enabled (enforceSqlExecution=false), column store indexing leveraged for filter operations, no partitioning strategy defined, cross-client access enabled</td>
+<td style="padding:8px;border:1px solid #ddd;">Filters applied at Projection node level for early data reduction; outputViewType set to Projection for optimized attribute queries; HANA Calculation Engine execution</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Volume Handling</td>
-<td style="padding:8px;border:1px solid #ddd;">Volume not specified in view definition; filters reduce dataset by restricting to record qualifier 25 and excluding specific workstation/timestamp values</td>
+<td style="padding:8px;border:1px solid #ddd;">Not specified in asset metadata</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Dependency Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Single dependency on SAPABAP1 schema table /POSDW/TLOGF_X, no external ABAP routines, function modules, or SDA connections</td>
+<td style="padding:8px;border:1px solid #ddd;">Single dependency on HANA table /POSDW/TLOGF_X in SAPABAP1 schema; no external ABAP routines, function modules, or SDA connections</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Overall Complexity Score</td>
-<td style="padding:8px;border:1px solid #ddd;">15/100 - Low complexity: single-source projection view with basic filtering and no transformations, joins, or aggregations</td>
+<td style="padding:8px;border:1px solid #ddd;">15</td>
 </tr>
 </table>
 
@@ -235,40 +235,18 @@ END: Output Projection View CV_BASE_TLOGF_X
 <th style="padding:8px;border:1px solid #ddd;background:#1f4e79;color:white;text-align:left;">Sensitive Classification</th>
 </tr>
 <tr>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">Healthcare/Prescription Data - Prescription count new scripts</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_REFILL</td>
-<td style="padding:8px;border:1px solid #ddd;">Healthcare/Prescription Data - Prescription count refills</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">Healthcare/Prescription Data - Prescription count generic equivalent 84 new scripts</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">Healthcare/Prescription Data - Prescription count generic equivalent 84 refills</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">Healthcare/Prescription Data - Multi-care prescription generic equivalent 84 new scripts</td>
-</tr>
-<tr>
-<td style="padding:8px;border:1px solid #ddd;">ZZ_RX_MCRX_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">Healthcare/Prescription Data - Multi-care prescription generic equivalent 84 refills</td>
+<td style="padding:8px;border:1px solid #ddd;" colspan="2">No sensitive data found</td>
 </tr>
 </table>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">7. Key Outputs</h3>
 
 <ul>
-<li>The calculation view outputs a filtered dimension dataset containing 14 attributes from the transaction log extensions table, including client, retail store ID, business day date, workstation ID, archive flag, update timestamp, customer type, and six prescription-related metrics.</li>
-<li>This base view supports retail pharmacy analytics by providing clean transaction-level data for prescription volume analysis, customer segmentation, and generic equivalent tracking across retail stores and business days.</li>
-<li>The output is consumed by downstream HANA calculation views, analytic views, or reporting tools such as SAP Analytics Cloud, BusinessObjects, or BEx Analyzer for operational and strategic pharmacy business intelligence.</li>
-<li>The view filters ensure data quality by excluding invalid workstation records and unprocessed transactions, aligning with business requirements for accurate prescription count reporting and customer type analysis.</li>
+<li>The calculation view outputs a filtered dataset containing 14 attributes from the transaction log extensions table, including client, retail store ID, business day date, record qualifier, workstation ID, archive flag, update timestamp, customer type, and six prescription-related counters (new scripts, refills, generic 84 counts for both new scripts and refills, and Medicare Rx generic 84 counts).</li>
+<li>The output supports retail pharmacy analytics and reporting by providing a clean, filtered view of prescription transaction data specifically for record qualifier 25, excluding invalid workstation and timestamp records, enabling accurate tracking of prescription volumes across different categories.</li>
+<li>The view can be consumed directly through SQL queries, embedded in composite calculation views, or accessed via OData services for integration with SAP Analytics Cloud, BusinessObjects, or custom reporting applications.</li>
 </ul>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">8. API Cost Calculations</h3>
 
-API COST : 0.0245 USD
+API COST : 0.0324 USD
