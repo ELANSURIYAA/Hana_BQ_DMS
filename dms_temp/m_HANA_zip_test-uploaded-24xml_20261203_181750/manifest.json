@@ -231,10 +231,14 @@
       "base_name": "xml_acc_cv_base_tlogf-EMP_DISCOUNTS",
       "steps": {
         "documentation": {
-          "status": "failed",
-          "aava_execution_id": "8fd471bd-c510-4173-93f4-7415b7148666",
-          "error": "GitHub write failed for 'ELANSURIYAA/Hana_BQ_DMS/dms_output/sp/Document_xml_acc_cv_base_tlogf-EMP_DISCOUNTS.md' on 'main': HTTP 409 - {\"message\":\"is at 396e891a01c6ea8190c233d3b4c0769ddda9604b but expected e3e327a05f062c08cb242b7cb0701e02ed466330\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#create-or-update-file-contents\",\"status\":\"409\"}",
-          "seconds": 71.2
+          "status": "success",
+          "output_name": "Document_xml_acc_cv_base_tlogf-EMP_DISCOUNTS.md",
+          "output_path": "dms_output/sp/Document_xml_acc_cv_base_tlogf-EMP_DISCOUNTS.md",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/sp/Document_xml_acc_cv_base_tlogf-EMP_DISCOUNTS.md",
+          "aava_execution_id": "f8f4c51b-db58-40bd-bf5c-7f825b3a4acb",
+          "api_cost_usd": 0.0324,
+          "seconds": 68.2,
+          "error": null
         }
       }
     },
@@ -450,7 +454,7 @@
       "output_extension": ".md",
       "extra_inputs": {},
       "chain_inputs": {},
-      "last_run_utc": "2026-12-03T18:29:31.112701+00:00"
+      "last_run_utc": "2026-12-03T18:30:49.971346+00:00"
     }
   }
 }
