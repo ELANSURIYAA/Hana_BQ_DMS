@@ -456,5 +456,22 @@
       "chain_inputs": {},
       "last_run_utc": "2026-12-03T18:39:54.845927+00:00"
     }
+  },
+  "consolidation": {
+    "agent_id": "67888",
+    "aava_execution_id": "204df75c-2789-4adf-9d8f-683f707d0425",
+    "status": "success",
+    "files_bundled": 24,
+    "files_missing": [],
+    "lineage_path": "dms_output/24xml/lineage/lineage_fact_table.md",
+    "output_folder": "dms_output/24xml/consolidate",
+    "output_name": "24xml_bigquery",
+    "links": [
+      "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/24xml/consolidate/24xml_bigquery.sql",
+      "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/24xml/consolidate/24xml_bigquery_description.md"
+    ],
+    "seconds": 282.5,
+    "finished_utc": "2026-12-03T18:44:53.371047+00:00",
+    "response": "{\n  \"status\" : \"success\",\n  \"message\" : \"Final Consolidated BigQuery SQL and Consolidation Description successfully written to the GitHub repository.\",\n  \"sql_file\" : \"https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/24xml/consolidate/24xml_bigquery.sql\",\n  \"description_file\" : \"https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/24xml/consolidate/24xml_bigquery_description.md\"\n}"
   }
 }
