@@ -13,57 +13,160 @@
       "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_BASE_FIN_WEEKLY_BUDGET_S4.txt",
       "size_bytes": 24140,
       "base_name": "CV_BASE_FIN_WEEKLY_BUDGET_S4",
-      "steps": {}
+      "steps": {
+        "convert": {
+          "status": "success",
+          "output_name": "Converted_CV_BASE_FIN_WEEKLY_BUDGET_S4.sql",
+          "output_path": "dms_output/hana_files/convert/Converted_CV_BASE_FIN_WEEKLY_BUDGET_S4.sql",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/hana_files/convert/Converted_CV_BASE_FIN_WEEKLY_BUDGET_S4.sql",
+          "aava_execution_id": "d99ae3cb-ef97-4206-81b6-917a650577d3",
+          "api_cost_usd": 0.0,
+          "seconds": 47.4,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "CV_BASE_MD_CEPCT_S4.txt",
       "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_BASE_MD_CEPCT_S4.txt",
       "size_bytes": 5514,
       "base_name": "CV_BASE_MD_CEPCT_S4",
-      "steps": {}
+      "steps": {
+        "convert": {
+          "status": "success",
+          "output_name": "Converted_CV_BASE_MD_CEPCT_S4.sql",
+          "output_path": "dms_output/hana_files/convert/Converted_CV_BASE_MD_CEPCT_S4.sql",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/hana_files/convert/Converted_CV_BASE_MD_CEPCT_S4.sql",
+          "aava_execution_id": "fb7f2610-fa87-4833-8b94-69af6c19a2f2",
+          "api_cost_usd": 0.0,
+          "seconds": 13.7,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "CV_BASE_MD_HRRP_NODE_S4.txt",
       "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_BASE_MD_HRRP_NODE_S4.txt",
       "size_bytes": 7007,
       "base_name": "CV_BASE_MD_HRRP_NODE_S4",
-      "steps": {}
+      "steps": {
+        "convert": {
+          "status": "success",
+          "output_name": "Converted_CV_BASE_MD_HRRP_NODE_S4.sql",
+          "output_path": "dms_output/hana_files/convert/Converted_CV_BASE_MD_HRRP_NODE_S4.sql",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/hana_files/convert/Converted_CV_BASE_MD_HRRP_NODE_S4.sql",
+          "aava_execution_id": "99588aa8-a169-4f4b-bcb0-6c03e6b457ba",
+          "api_cost_usd": 0.0,
+          "seconds": 19.4,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "CV_BASE_MD_RCAIWEEK_S4.txt",
       "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_BASE_MD_RCAIWEEK_S4.txt",
       "size_bytes": 6049,
       "base_name": "CV_BASE_MD_RCAIWEEK_S4",
-      "steps": {}
+      "steps": {
+        "convert": {
+          "status": "success",
+          "output_name": "Converted_CV_BASE_MD_RCAIWEEK_S4.sql",
+          "output_path": "dms_output/hana_files/convert/Converted_CV_BASE_MD_RCAIWEEK_S4.sql",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/hana_files/convert/Converted_CV_BASE_MD_RCAIWEEK_S4.sql",
+          "aava_execution_id": "cccd587c-9b82-490b-b612-649d3392e18d",
+          "api_cost_usd": 0.0,
+          "seconds": 19.9,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "CV_COMP_FIN_BUDGET_STATIC.txt",
       "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_COMP_FIN_BUDGET_STATIC.txt",
       "size_bytes": 83189,
       "base_name": "CV_COMP_FIN_BUDGET_STATIC",
-      "steps": {}
+      "steps": {
+        "convert": {
+          "status": "success",
+          "output_name": "Converted_CV_COMP_FIN_BUDGET_STATIC.sql",
+          "output_path": "dms_output/hana_files/convert/Converted_CV_COMP_FIN_BUDGET_STATIC.sql",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/hana_files/convert/Converted_CV_COMP_FIN_BUDGET_STATIC.sql",
+          "aava_execution_id": "9cb37a8b-085c-4fb2-a14a-d05e4d811dd3",
+          "api_cost_usd": 0.0,
+          "seconds": 56.9,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "CV_COMP_MD_COMPFL_STATIC.txt",
       "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_COMP_MD_COMPFL_STATIC.txt",
       "size_bytes": 7401,
       "base_name": "CV_COMP_MD_COMPFL_STATIC",
-      "steps": {}
+      "steps": {
+        "convert": {
+          "status": "success",
+          "output_name": "Converted_CV_COMP_MD_COMPFL_STATIC.sql",
+          "output_path": "dms_output/hana_files/convert/Converted_CV_COMP_MD_COMPFL_STATIC.sql",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/hana_files/convert/Converted_CV_COMP_MD_COMPFL_STATIC.sql",
+          "aava_execution_id": "d7d427ef-efaa-492b-ab23-d8029a8c17ec",
+          "api_cost_usd": 0.0,
+          "seconds": 19.6,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "CV_COMP_MD_SRPACT_STATIC.txt",
       "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_COMP_MD_SRPACT_STATIC.txt",
       "size_bytes": 33982,
       "base_name": "CV_COMP_MD_SRPACT_STATIC",
-      "steps": {}
+      "steps": {
+        "convert": {
+          "status": "success",
+          "output_name": "Converted_CV_COMP_MD_SRPACT_STATIC.sql",
+          "output_path": "dms_output/hana_files/convert/Converted_CV_COMP_MD_SRPACT_STATIC.sql",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/hana_files/convert/Converted_CV_COMP_MD_SRPACT_STATIC.sql",
+          "aava_execution_id": "469b8660-8429-4584-b544-11dc765a4a5a",
+          "api_cost_usd": 0.0,
+          "seconds": 25.0,
+          "error": null
+        }
+      }
     },
     {
       "source_path": "STP_WSS_SRP_ATTRIBUTES.txt",
       "github_path": "dms_temp/hana_files_20261204_043851/extracted/STP_WSS_SRP_ATTRIBUTES.txt",
       "size_bytes": 5473,
       "base_name": "STP_WSS_SRP_ATTRIBUTES",
-      "steps": {}
+      "steps": {
+        "convert": {
+          "status": "success",
+          "output_name": "Converted_STP_WSS_SRP_ATTRIBUTES.sql",
+          "output_path": "dms_output/hana_files/convert/Converted_STP_WSS_SRP_ATTRIBUTES.sql",
+          "output_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/hana_files/convert/Converted_STP_WSS_SRP_ATTRIBUTES.sql",
+          "aava_execution_id": "3a417516-ad72-4d69-8e82-aa9075ee13ba",
+          "api_cost_usd": 0.0,
+          "seconds": 24.5,
+          "error": null
+        }
+      }
     }
   ],
-  "skipped": []
+  "skipped": [],
+  "steps_config": {
+    "convert": {
+      "agent_id": "67873",
+      "agent_input_name": "Input_string_true",
+      "agent_placeholders": [
+        "Input_string_true"
+      ],
+      "output_folder": "dms_output/hana_files/convert",
+      "output_file_prefix": "Converted_",
+      "output_extension": ".sql",
+      "extra_inputs": {},
+      "chain_inputs": {},
+      "last_run_utc": "2026-12-04T04:40:28.629424+00:00"
+    }
+  }
 }
