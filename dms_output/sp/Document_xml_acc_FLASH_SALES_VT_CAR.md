@@ -1,6 +1,6 @@
 <div style="border:1px solid #d0d7de;border-radius:6px;overflow:hidden;font-family:Arial,sans-serif;width:100%;margin-bottom:15px;">
     <div style="background:#1f4e79;color:white;padding:10px;font-size:16px;font-weight:bold;">
-        SAP BW HANA Asset Documentation
+        SAP BW HANA Asset Documentation - CV_BASE_FIN_FLASH_SALES_CAR
     </div>
     <table style="border-collapse:collapse;width:100%;">
         <tr>
@@ -20,50 +20,46 @@
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">1. Overview of Program</h3>
 
-CV_BASE_FIN_FLASH_SALES_CAR is a HANA Calculation View designed to provide aggregated flash sales data from the CAR system for financial reporting purposes. The view filters data based on update timestamp parameters and exposes key sales metrics including front store sales amounts, prescription sales amounts, discount amounts, and various prescription counts for retail stores by business day.
+CV_BASE_FIN_FLASH_SALES_CAR is a HANA Calculation View that provides aggregated flash sales data from the CAR system. The view filters and projects retail store sales metrics including front store sales, prescription sales, discounts, and transaction counts based on configurable update timestamp parameters to support financial reporting and business day analysis.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">2. Code Structure and Design</h3>
 
-<b>Structure:</b> This calculation view follows a simple single-layer architecture with one Projection node that reads from the base table FLASH_SALES_VT_CAR in the CVS_FRIP schema, applies timestamp-based filtering using input parameters, and outputs an aggregated result set. The view is configured as a CUBE data category with aggregation output type, enabling reporting consumption with default aggregation behavior.
+<b>Structure:</b> The calculation view follows a simple tree-based structure with a single Projection node that reads from the base table FLASH_SALES_VT_CAR in the CVS_FRIP schema, applies timestamp-based filtering using input parameters, and outputs aggregated measures to the logical model layer.
 
-<b>Key Components:</b> The view contains one Projection node (Projection_1) that sources data from the FLASH_SALES_VT_CAR database table, two input parameters (IP_UPD_TIMESTAMP_FROM and IP_UPD_TIMESTAMP_TO) for delta extraction control, two calculated attributes (CAL_UPD_TIMESTAMP_FROM and CAL_UPD_TIMESTAMP_TO) that reference the input parameters, five dimension attributes (MANDT, RETAILSTOREID, BUSINESSDAYDATE, ZZ_UPD_TIMESTAMP, TRANSCURRENCY), and fourteen measures with various aggregation types (sum for monetary amounts and counts, max for timestamps).
+<b>Key Components:</b> The view contains one Projection node (Projection_1) sourcing from the FLASH_SALES_VT_CAR database table, two input parameters (IP_UPD_TIMESTAMP_FROM and IP_UPD_TIMESTAMP_TO) for delta filtering, five dimension attributes (MANDT, RETAILSTOREID, BUSINESSDAYDATE, ZZ_UPD_TIMESTAMP, TRANSCURRENCY), and fourteen base measures covering sales amounts, discount amounts, unit counts, and prescription counts with SUM and MAX aggregation types.
 
-<b>Dependencies & Performance:</b> The view uses COLUMN_ENGINE expression language for calculated attributes and filter expressions, ensuring optimal performance through HANA's columnar processing. A filter condition on ZZ_UPD_TIMESTAMP enables delta extraction by restricting data to the specified timestamp range, reducing data volume and improving query performance. The view is configured with checkAnalyticPrivileges set to false and executionSemantic as UNDEFINED, with no external dependencies on ABAP routines, function modules, or SDA connections.
+<b>Dependencies & Performance:</b> The view uses COLUMN_ENGINE for filter expression evaluation, applies a timestamp range filter on ZZ_UPD_TIMESTAMP to enable delta load processing, and leverages the HANA Calculation Engine for aggregation operations; it is configured as a CUBE data category with cross-client access and reporting-enabled visibility for direct consumption by analytical tools.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">3. Data Flow and Processing Logic</h3>
 
 <div style="width:100%; max-width:100%; overflow-x:auto; overflow-y:hidden;">
 <div style="display:grid; grid-template-columns: repeat(12, max-content); justify-content:start; row-gap:22px; column-gap:6px; font-family:Arial, sans-serif; width:max-content;">
-<div style="grid-column:1; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+<div style="grid-column:1; grid-row:1; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
 START - FLASH_SALES_VT_CAR Table
 </div>
 <div style="grid-column:2; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:3; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Projection_1 Node
+<div style="grid-column:3; grid-row:1; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Projection_1 - Field Mapping
 </div>
 <div style="grid-column:4; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:5; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+<div style="grid-column:5; grid-row:1; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
 Calculate CAL_UPD_TIMESTAMP_FROM
 </div>
 <div style="grid-column:6; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:7; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+<div style="grid-column:7; grid-row:1; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
 Calculate CAL_UPD_TIMESTAMP_TO
 </div>
 <div style="grid-column:7; grid-row:2; text-align:center; line-height:10px;">|<br>v</div>
-<div style="grid-column:7; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Filter by ZZ_UPD_TIMESTAMP Range
+<div style="grid-column:7; grid-row:3; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Filter by Timestamp Range
 </div>
 <div style="grid-column:6; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
-<div style="grid-column:5; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Map Attributes and Measures
+<div style="grid-column:5; grid-row:3; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+Aggregation - SUM and MAX Measures
 </div>
 <div style="grid-column:4; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
-<div style="grid-column:3; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Aggregation Output
-</div>
-<div style="grid-column:2; grid-row:3; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">←</div>
-<div style="grid-column:1; grid-row:3; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #50BFA5; background:#E8F8F5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-END - CV_BASE_FIN_FLASH_SALES_CAR Output
+<div style="grid-column:3; grid-row:3; width:130px; height:78px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #4A90E2; background:#EAF4FF; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
+END - Output View
 </div>
 </div>
 </div>
@@ -83,147 +79,147 @@ END - CV_BASE_FIN_FLASH_SALES_CAR Output
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - Client identifier attribute</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - Retail Store ID dimension attribute</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - Business Day Date dimension attribute</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_SALESAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - FS Sales Amount measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - FS Discount Amount measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_SALESAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - RX Sales Amount measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_UNITS</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - FS Units measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">EMP_REDUCTIONAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">EMP_REDUCTIONAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - Employee Discount Amount measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_NS</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - RX Count GE84 NS measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_RE</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_GE84_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - RX Count GE84 Refill measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_NS</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - RX Count NS measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_RE</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_CNT_RE</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - RX Count Refill measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">RX_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - Rx Update Timestamp measure with MAX aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with MAX aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">FS_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - FS Update Timestamp measure with MAX aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with MAX aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">SCRIPTS_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">SCRIPTS_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - Scripts Update Timestamp measure with MAX aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with MAX aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">ZZ_UPD_TIMESTAMP</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - Update Timestamp attribute, used in filter condition</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping, used in filter condition</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">TRANSCURRENCY</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">TRANSCURRENCY</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - Transaction Currency attribute</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - CVD Amount measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
 <td style="padding:8px;border:1px solid #ddd;">FLASH_SALES_VT_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct 1:1 mapping - CVD Units measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct Assignment - 1:1 mapping with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_UPD_TIMESTAMP_FROM</td>
-<td style="padding:8px;border:1px solid #ddd;">IP_UPD_TIMESTAMP_FROM (Input Parameter)</td>
-<td style="padding:8px;border:1px solid #ddd;">N/A</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated attribute using COLUMN_ENGINE formula: '$$IP_UPD_TIMESTAMP_FROM$$', default value '19000101000000'</td>
+<td style="padding:8px;border:1px solid #ddd;">Input Parameter</td>
+<td style="padding:8px;border:1px solid #ddd;">IP_UPD_TIMESTAMP_FROM</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Attribute - Formula: '$$IP_UPD_TIMESTAMP_FROM$$' (default: 19000101000000)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_FIN_FLASH_SALES_CAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_UPD_TIMESTAMP_TO</td>
-<td style="padding:8px;border:1px solid #ddd;">IP_UPD_TIMESTAMP_TO (Input Parameter)</td>
-<td style="padding:8px;border:1px solid #ddd;">N/A</td>
-<td style="padding:8px;border:1px solid #ddd;">Calculated attribute using COLUMN_ENGINE formula: '$$IP_UPD_TIMESTAMP_TO$$', default value '99991231125959'</td>
+<td style="padding:8px;border:1px solid #ddd;">Input Parameter</td>
+<td style="padding:8px;border:1px solid #ddd;">IP_UPD_TIMESTAMP_TO</td>
+<td style="padding:8px;border:1px solid #ddd;">Calculated Attribute - Formula: '$$IP_UPD_TIMESTAMP_TO$$' (default: 99991231125959)</td>
 </tr>
 </table>
 
@@ -236,47 +232,47 @@ END - CV_BASE_FIN_FLASH_SALES_CAR Output
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Number of Objects/Nodes</td>
-<td style="padding:8px;border:1px solid #ddd;">1 Projection node</td>
+<td style="padding:8px;border:1px solid #ddd;">1 (Projection node)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Sources Used</td>
-<td style="padding:8px;border:1px solid #ddd;">1 source table (FLASH_SALES_VT_CAR in CVS_FRIP schema)</td>
+<td style="padding:8px;border:1px solid #ddd;">1 (FLASH_SALES_VT_CAR table in CVS_FRIP schema)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Joins</td>
-<td style="padding:8px;border:1px solid #ddd;">0 joins</td>
+<td style="padding:8px;border:1px solid #ddd;">0 (No join nodes present)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Temporary/Cached Data</td>
-<td style="padding:8px;border:1px solid #ddd;">0 intermediate result sets</td>
+<td style="padding:8px;border:1px solid #ddd;">0 (No intermediate result sets)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Aggregate Functions</td>
-<td style="padding:8px;border:1px solid #ddd;">14 measures (11 SUM aggregations, 3 MAX aggregations)</td>
+<td style="padding:8px;border:1px solid #ddd;">14 measures (11 SUM aggregations: FS_SALESAMOUNT, REDUCTIONAMOUNT, RX_SALESAMOUNT, CAL_FS_UNITS, EMP_REDUCTIONAMOUNT, CAL_RX_CNT_GE84_NS, CAL_RX_CNT_GE84_RE, CAL_RX_CNT_NS, CAL_RX_CNT_RE, CVD_AMOUNT, CAL_CVD_UNITS; 3 MAX aggregations: RX_UPD_TIMESTAMP, FS_UPD_TIMESTAMP, SCRIPTS_UPD_TIMESTAMP)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Manipulation</td>
-<td style="padding:8px;border:1px solid #ddd;">2 calculated attributes, 1 filter condition on ZZ_UPD_TIMESTAMP</td>
+<td style="padding:8px;border:1px solid #ddd;">3 operations (1 Projection node with 19 field mappings, 2 calculated attributes, 1 filter condition)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Conditional Logic</td>
-<td style="padding:8px;border:1px solid #ddd;">1 filter expression with range condition (timestamp between FROM and TO parameters)</td>
+<td style="padding:8px;border:1px solid #ddd;">1 (Filter condition: ZZ_UPD_TIMESTAMP >= CAL_UPD_TIMESTAMP_FROM AND ZZ_UPD_TIMESTAMP <= CAL_UPD_TIMESTAMP_TO)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Workflow Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Single-layer calculation view with no nested or chained views</td>
+<td style="padding:8px;border:1px solid #ddd;">Low (Single-layer calculation view with no nested views or complex orchestration)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Performance Considerations</td>
-<td style="padding:8px;border:1px solid #ddd;">COLUMN_ENGINE expression language for optimal columnar processing, timestamp-based delta filtering for reduced data volume, aggregation output type for reporting efficiency</td>
+<td style="padding:8px;border:1px solid #ddd;">COLUMN_ENGINE filter expression language for optimized predicate pushdown; timestamp-based filtering enables delta load processing; CUBE data category leverages HANA Calculation Engine for aggregation; cross-client access configured</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Volume Handling</td>
-<td style="padding:8px;border:1px solid #ddd;">Delta extraction enabled via timestamp range parameters, reducing full data scan</td>
+<td style="padding:8px;border:1px solid #ddd;">Not specified in the asset definition</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Dependency Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Single dependency on CVS_FRIP.FLASH_SALES_VT_CAR table, no external ABAP routines, function modules, or SDA connections</td>
+<td style="padding:8px;border:1px solid #ddd;">Low (Dependencies limited to 1 base table in CVS_FRIP schema and 2 input parameters; no external ABAP routines, function modules, or SDA connections)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Overall Complexity Score</td>
@@ -291,12 +287,11 @@ No sensitive data found
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">7. Key Outputs</h3>
 
 <ul>
-<li>The calculation view outputs an aggregated cube containing flash sales metrics by retail store and business day, including front store sales amounts, prescription sales amounts, discount amounts (regular and employee), prescription counts (new scripts and refills, including GE84 categorization), and CVD amounts and units.</li>
-<li>The output supports financial reporting and analysis of retail pharmacy performance, enabling business users to track daily sales trends, discount patterns, and prescription volumes across the store network.</li>
-<li>The view is configured with reportingEnabled visibility and aggregation output type, making it consumable through SAP Analytics Cloud, SAP BusinessObjects, BEx Analyzer, Analysis for Office, or direct SQL queries from HANA-based reporting tools.</li>
-<li>Input parameters IP_UPD_TIMESTAMP_FROM and IP_UPD_TIMESTAMP_TO enable delta extraction and incremental data loading scenarios, supporting efficient data refresh processes in downstream reporting layers.</li>
+<li>The calculation view outputs an aggregated dataset containing retail store flash sales metrics grouped by client (MANDT), retail store ID (RETAILSTOREID), and business day date (BUSINESSDAYDATE), with 14 key measures covering front store sales amounts, prescription sales amounts, discount amounts, unit counts, and prescription transaction counts.</li>
+<li>The output supports financial flash reporting and business day analysis by providing near-real-time sales performance metrics filtered by configurable update timestamp ranges, enabling delta load processing and incremental data refresh patterns.</li>
+<li>The view is configured with reporting-enabled visibility and CUBE data category, making it directly consumable by SAP Analytics Cloud, SAP BusinessObjects, BEx Analyzer, Analysis for Office, and other analytical tools via MDX, SQL, or OData interfaces.</li>
 </ul>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">8. API Cost Calculations</h3>
 
-API COST : 0.0652 USD
+API COST : 0.0240 USD
