@@ -166,7 +166,10 @@
       "output_extension": ".sql",
       "extra_inputs": {},
       "chain_inputs": {},
-      "last_run_utc": "2026-12-04T04:40:28.629424+00:00"
+      "last_run_utc": "2026-12-04T04:40:28.629424+00:00",
+      "consolidated_path": "dms_output/hana_files/convert/Consolidated_Convert_hana_files_20261204_043851.md",
+      "consolidated_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/hana_files/convert/Consolidated_Convert_hana_files_20261204_043851.md",
+      "merged_utc": "2026-12-04T04:40:43.218840+00:00"
     }
   }
 }
