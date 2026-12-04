@@ -1,4 +1,10 @@
-CREATE OR REPLACE VIEW dataset.CV_BASE_TLOGF_X AS
+-- File: CV_BASE_TLOGF_X.sql
+
+CREATE OR REPLACE VIEW `dataset.CV_BASE_TLOGF_X`
+OPTIONS (
+  description = 'Base View for Transaction Log Extensions table'
+)
+AS
 WITH Projection_1 AS (
   SELECT
     MANDT,
@@ -16,7 +22,7 @@ WITH Projection_1 AS (
     ZZ_RX_MCRX_GE84_NS,
     ZZ_RX_MCRX_GE84_RE
   FROM
-    `SAPABAP1.POSDW_TLOGF_X`
+    `dataset.POSDW_TLOGF_X`
   WHERE
     RECORDQUALIFIER = '25'
     AND WORKSTATIONID <> '0000000000'
