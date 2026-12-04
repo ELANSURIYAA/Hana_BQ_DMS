@@ -166,7 +166,10 @@
       "output_extension": ".sql",
       "extra_inputs": {},
       "chain_inputs": {},
-      "last_run_utc": "2026-12-04T05:42:15.579234+00:00"
+      "last_run_utc": "2026-12-04T05:42:15.579234+00:00",
+      "consolidated_path": "dms_output/112a1642-bcc4-44d0-92b9-d8ad76644b83/convert/Consolidated_Convert_112a1642-bcc4-44d0-92b9-d8ad76644b83_20261204_054030.md",
+      "consolidated_url": "https://github.com/ELANSURIYAA/Hana_BQ_DMS/blob/main/dms_output/112a1642-bcc4-44d0-92b9-d8ad76644b83/convert/Consolidated_Convert_112a1642-bcc4-44d0-92b9-d8ad76644b83_20261204_054030.md",
+      "merged_utc": "2026-12-04T05:42:30.536421+00:00"
     }
   }
 }
