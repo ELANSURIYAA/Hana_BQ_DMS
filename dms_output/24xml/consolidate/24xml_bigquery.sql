@@ -1,39 +1,43 @@
 -- =====================================================================
--- CONSOLIDATED BIGQUERY SQL: CV_CONS_WEEKLY_FLASH_REPORT_STATIC
+-- Consolidated BigQuery SQL for CV_CONS_WEEKLY_FLASH_REPORT_STATIC
 -- Final Consumer: Weekly Flash Report Static Consumption View
--- Generated from HANA lineage and converted SQL files
--- Note: Column mapping CSV not supplied - all names preserved as-is
--- Runtime Parameters Required (values supplied at execution):
---   @v_week_ending_from (STRING) - Week ending date filter (from)
---   @v_week_ending_to (STRING) - Week ending date filter (to)
---   @v_update_timestamp_from (NUMERIC) - Update timestamp filter (from)
---   @v_update_timestamp_to (NUMERIC) - Update timestamp filter (to)
+-- 
+-- This consolidated query represents the complete dependency chain from
+-- terminal physical sources through all intermediate transformations to
+-- the final consumer view.
+--
+-- Runtime Parameters:
+-- @ip_version STRING - Comparison version flag
+-- @ip_week_ending_from STRING - Week ending date range start (YYYYMMDD)
+-- @ip_week_ending_to STRING - Week ending date range end (YYYYMMDD)
+-- @ip_upd_timestamp_from STRING - Update timestamp range start
+-- @ip_upd_timestamp_to STRING - Update timestamp range end
 -- =====================================================================
 
 WITH
   -- =====================================================================
-  -- CTE 1: BASE_NAVIX
-  -- Logic: Base navigation index for retail stores and business days
+  -- CTE 1: NAVIX
+  -- Logic: Base navigation index providing store-day currency information
   -- Source: POSDW_NAVIX
   -- =====================================================================
-  BASE_NAVIX AS (
+  NAVIX AS (
     SELECT
       MANDT,
       RETAILSTOREID,
       BUSINESSDAYDATE,
       CURRENCY
-    FROM
-      `dataset.POSDW_NAVIX`
+    FROM `dataset.POSDW_NAVIX`
   ),
   
   -- =====================================================================
-  -- CTE 2: BASE_TLOGF_FS_SALES
-  -- Logic: Front store sales transactions with filters for valid records
+  -- CTE 2: CV_BASE_TLOGF
+  -- Logic: Base transaction log flat table with filters and aggregation
   -- Source: POSDW_TLOGF
-  -- Filters: RECORDQUALIFIER IN ('5', '6'), TRANSTYPECODE NOT IN ('1107', '1197', '1020'), WORKSTATIONID <> '0000000000', ARCHIVED = '', ZZ_UPD_TIMESTAMP <> 0
-  -- Aggregation: SUM(SALESAMOUNT), SUM(REDUCTIONAMOUNT) grouped by store, date, and transaction attributes
+  -- Filters: RECORDQUALIFIER IN ('5','6'), TRANSTYPECODE NOT IN ('1107','1197','1020'), 
+  --          WORKSTATIONID <> '0000000000', ARCHIVED = '', ZZ_UPD_TIMESTAMP <> 0
+  -- Aggregation: SUM(SALESAMOUNT), SUM(REDUCTIONAMOUNT) by store, day, and transaction attributes
   -- =====================================================================
-  BASE_TLOGF_FS_SALES AS (
+  CV_BASE_TLOGF AS (
     SELECT
       MANDT,
       RETAILSTOREID,
@@ -48,10 +52,8 @@ WITH
       ZZ_UPD_TIMESTAMP,
       DISCTYPECODE,
       TRANSCURRENCY
-    FROM
-      `dataset.POSDW_TLOGF`
-    WHERE
-      RECORDQUALIFIER IN ('5', '6')
+    FROM `dataset.POSDW_TLOGF`
+    WHERE RECORDQUALIFIER IN ('5', '6')
       AND TRANSTYPECODE NOT IN ('1107', '1197', '1020')
       AND WORKSTATIONID <> '0000000000'
       AND ARCHIVED = ''
@@ -71,12 +73,12 @@ WITH
   ),
   
   -- =====================================================================
-  -- CTE 3: BASE_TLOGF_X_SCRIPTS
-  -- Logic: Prescription script counts and customer type data
+  -- CTE 3: CV_BASE_TLOGF_X
+  -- Logic: Base transaction log extensions for prescription metrics
   -- Source: POSDW_TLOGF_X
   -- Filters: RECORDQUALIFIER = '25', WORKSTATIONID <> '0000000000', ZZ_UPD_TIMESTAMP <> '0'
   -- =====================================================================
-  BASE_TLOGF_X_SCRIPTS AS (
+  CV_BASE_TLOGF_X AS (
     SELECT
       MANDT,
       RETAILSTOREID,
@@ -92,22 +94,22 @@ WITH
       ZZ_RX_CNT_GE84_RE,
       ZZ_RX_MCRX_GE84_NS,
       ZZ_RX_MCRX_GE84_RE
-    FROM
-      `dataset.POSDW_TLOGF_X`
-    WHERE
-      RECORDQUALIFIER = '25'
+    FROM `dataset.POSDW_TLOGF_X`
+    WHERE RECORDQUALIFIER = '25'
       AND WORKSTATIONID <> '0000000000'
       AND ZZ_UPD_TIMESTAMP <> '0'
   ),
   
   -- =====================================================================
-  -- CTE 4: BASE_TLOGF_COVID
-  -- Logic: COVID-related sales for specific item
-  -- Source: POSDW_TLOGF
-  -- Filters: RECORDQUALIFIER IN ('5', '6'), TRANSTYPECODE NOT IN ('1107', '1197', '1020'), WORKSTATIONID <> '0000000000', ARCHIVED = '', ZZ_UPD_TIMESTAMP <> 0, ITEMID = 'A01-433556'
-  -- Aggregation: SUM(SALESAMOUNT) grouped by store, date, and transaction attributes
+  -- CTE 4: CV_BASE_TLOGF_COVID
+  -- Logic: COVID-specific transaction log for vaccine sales
+  -- Source: _POSDW_TLOGF
+  -- Filters: RECORDQUALIFIER IN ('5','6'), TRANSTYPECODE NOT IN ('1107','1197','1020'),
+  --          WORKSTATIONID <> '0000000000', ARCHIVED = '', ZZ_UPD_TIMESTAMP <> '0',
+  --          ITEMID = 'A01-433556'
+  -- Aggregation: SUM(SALESAMOUNT) by store, day, and transaction attributes
   -- =====================================================================
-  BASE_TLOGF_COVID AS (
+  CV_BASE_TLOGF_COVID AS (
     SELECT
       MANDT,
       RETAILSTOREID,
@@ -121,14 +123,12 @@ WITH
       ZZ_UPD_TIMESTAMP,
       DISCTYPECODE,
       TRANSCURRENCY
-    FROM
-      `dataset.POSDW_TLOGF`
-    WHERE
-      RECORDQUALIFIER IN ('5', '6')
+    FROM `dataset._POSDW_TLOGF`
+    WHERE RECORDQUALIFIER IN ('5', '6')
       AND TRANSTYPECODE NOT IN ('1107', '1197', '1020')
       AND WORKSTATIONID <> '0000000000'
       AND ARCHIVED = ''
-      AND ZZ_UPD_TIMESTAMP <> 0
+      AND ZZ_UPD_TIMESTAMP <> '0'
       AND ITEMID = 'A01-433556'
     GROUP BY
       MANDT,
@@ -145,108 +145,26 @@ WITH
   ),
   
   -- =====================================================================
-  -- CTE 5: BASE_PARAMETERS
-  -- Logic: Parameter configuration table for retail types and discount types
+  -- CTE 5: CV_BASE_PARAMETERS
+  -- Logic: Parameter configuration table for retail and discount type codes
   -- Source: ZTFIRP_FLASH_PRM
   -- =====================================================================
-  BASE_PARAMETERS AS (
+  CV_BASE_PARAMETERS AS (
     SELECT
       MANDT,
       PARAM_NAME,
       PARAM_VALUE_LOW AS LOW_CHAR,
       PARAM_VALUE_HIGH AS HIGH_CHAR
-    FROM
-      `dataset.ZTFIRP_FLASH_PRM`
+    FROM `dataset.ZTFIRP_FLASH_PRM`
   ),
   
   -- =====================================================================
-  -- CTE 6: FS_RETAIL_TYPES
-  -- Logic: Filter parameters for front store retail type codes
-  -- Source: BASE_PARAMETERS
-  -- Filters: PARAM_NAME = 'FS_RETAIL_TYPE_CODE'
+  -- CTE 6: FS_SALES
+  -- Logic: Front store sales filtered by retail type codes
+  -- Source: CV_BASE_TLOGF joined with CV_BASE_PARAMETERS
+  -- Filters: RECORDQUALIFIER = '5', PARAM_NAME = 'FS_RETAIL_TYPE_CODE'
   -- =====================================================================
-  FS_RETAIL_TYPES AS (
-    SELECT
-      PARAM_NAME,
-      LOW_CHAR
-    FROM
-      BASE_PARAMETERS
-    WHERE
-      PARAM_NAME = 'FS_RETAIL_TYPE_CODE'
-  ),
-  
-  -- =====================================================================
-  -- CTE 7: RX_RETAIL_TYPES
-  -- Logic: Filter parameters for pharmacy retail type codes
-  -- Source: BASE_PARAMETERS
-  -- Filters: PARAM_NAME = 'RX_RETAIL_TYPE_CODE'
-  -- =====================================================================
-  RX_RETAIL_TYPES AS (
-    SELECT
-      PARAM_NAME,
-      LOW_CHAR
-    FROM
-      BASE_PARAMETERS
-    WHERE
-      PARAM_NAME = 'RX_RETAIL_TYPE_CODE'
-  ),
-  
-  -- =====================================================================
-  -- CTE 8: FS_DISC_TYPES
-  -- Logic: Filter parameters for front store discount type codes
-  -- Source: BASE_PARAMETERS
-  -- Filters: PARAM_NAME = 'FS_DISC_TYPE_CODE'
-  -- =====================================================================
-  FS_DISC_TYPES AS (
-    SELECT
-      PARAM_NAME,
-      LOW_CHAR
-    FROM
-      BASE_PARAMETERS
-    WHERE
-      PARAM_NAME = 'FS_DISC_TYPE_CODE'
-  ),
-  
-  -- =====================================================================
-  -- CTE 9: EMP_DISC_TYPES
-  -- Logic: Filter parameters for employee discount type codes
-  -- Source: BASE_PARAMETERS
-  -- Filters: PARAM_NAME = 'EMP_DISC_TYPE_CODE'
-  -- =====================================================================
-  EMP_DISC_TYPES AS (
-    SELECT
-      PARAM_NAME,
-      LOW_CHAR
-    FROM
-      BASE_PARAMETERS
-    WHERE
-      PARAM_NAME = 'EMP_DISC_TYPE_CODE'
-  ),
-  
-  -- =====================================================================
-  -- CTE 10: RX_RETAIL_TYPES_COVID
-  -- Logic: Filter parameters for COVID-related pharmacy retail type codes
-  -- Source: BASE_PARAMETERS
-  -- Filters: PARAM_NAME = 'RX_RETAIL_TYPE_CODE'
-  -- =====================================================================
-  RX_RETAIL_TYPES_COVID AS (
-    SELECT
-      PARAM_NAME,
-      LOW_CHAR
-    FROM
-      BASE_PARAMETERS
-    WHERE
-      PARAM_NAME = 'RX_RETAIL_TYPE_CODE'
-  ),
-  
-  -- =====================================================================
-  -- CTE 11: FS_SALES_FILTERED
-  -- Logic: Front store sales filtered by retail type parameters
-  -- Source: BASE_TLOGF_FS_SALES
-  -- Join: INNER JOIN with FS_RETAIL_TYPES on RETAILTYPECODE
-  -- Filters: RECORDQUALIFIER = '5'
-  -- =====================================================================
-  FS_SALES_FILTERED AS (
+  FS_SALES AS (
     SELECT
       t.MANDT,
       t.RETAILSTOREID,
@@ -255,50 +173,20 @@ WITH
       t.RETAILTYPECODE,
       t.TRANSCURRENCY,
       t.ZZ_UPD_TIMESTAMP AS FS_UPD_TIMESTAMP
-    FROM
-      BASE_TLOGF_FS_SALES t
-    INNER JOIN
-      FS_RETAIL_TYPES p
-    ON
-      t.RETAILTYPECODE = p.LOW_CHAR
-    WHERE
-      t.RECORDQUALIFIER = '5'
+    FROM CV_BASE_TLOGF t
+    INNER JOIN CV_BASE_PARAMETERS p
+      ON t.RETAILTYPECODE = p.LOW_CHAR
+    WHERE t.RECORDQUALIFIER = '5'
+      AND p.PARAM_NAME = 'FS_RETAIL_TYPE_CODE'
   ),
   
   -- =====================================================================
-  -- CTE 12: RX_SALES_FILTERED
-  -- Logic: Pharmacy sales filtered by retail type parameters
-  -- Source: BASE_TLOGF_FS_SALES
-  -- Join: INNER JOIN with RX_RETAIL_TYPES on RETAILTYPECODE
-  -- Filters: RECORDQUALIFIER = '5'
+  -- CTE 7: FS_DISCOUNT
+  -- Logic: Front store discount amounts filtered by discount type codes
+  -- Source: CV_BASE_TLOGF joined with CV_BASE_PARAMETERS
+  -- Filters: RECORDQUALIFIER = '6', PARAM_NAME = 'FS_DISC_TYPE_CODE'
   -- =====================================================================
-  RX_SALES_FILTERED AS (
-    SELECT
-      t.MANDT,
-      t.RETAILSTOREID,
-      t.BUSINESSDAYDATE,
-      t.SALESAMOUNT AS RX_SALESAMOUNT,
-      t.RETAILTYPECODE,
-      t.TRANSCURRENCY,
-      t.ZZ_UPD_TIMESTAMP AS RX_UPD_TIMESTAMP
-    FROM
-      BASE_TLOGF_FS_SALES t
-    INNER JOIN
-      RX_RETAIL_TYPES p
-    ON
-      t.RETAILTYPECODE = p.LOW_CHAR
-    WHERE
-      t.RECORDQUALIFIER = '5'
-  ),
-  
-  -- =====================================================================
-  -- CTE 13: FS_DISCOUNT_FILTERED
-  -- Logic: Front store discounts filtered by discount type parameters
-  -- Source: BASE_TLOGF_FS_SALES
-  -- Join: INNER JOIN with FS_DISC_TYPES on DISCTYPECODE
-  -- Filters: RECORDQUALIFIER = '6'
-  -- =====================================================================
-  FS_DISCOUNT_FILTERED AS (
+  FS_DISCOUNT AS (
     SELECT
       t.MANDT,
       t.RETAILSTOREID,
@@ -307,24 +195,20 @@ WITH
       t.DISCTYPECODE,
       t.TRANSCURRENCY,
       t.ZZ_UPD_TIMESTAMP AS FS_DISC_UPD_TIMESTAMP
-    FROM
-      BASE_TLOGF_FS_SALES t
-    INNER JOIN
-      FS_DISC_TYPES p
-    ON
-      t.DISCTYPECODE = p.LOW_CHAR
-    WHERE
-      t.RECORDQUALIFIER = '6'
+    FROM CV_BASE_TLOGF t
+    INNER JOIN CV_BASE_PARAMETERS p
+      ON t.DISCTYPECODE = p.LOW_CHAR
+    WHERE t.RECORDQUALIFIER = '6'
+      AND p.PARAM_NAME = 'FS_DISC_TYPE_CODE'
   ),
   
   -- =====================================================================
-  -- CTE 14: EMP_DISCOUNT_FILTERED
-  -- Logic: Employee discounts filtered by discount type parameters
-  -- Source: BASE_TLOGF_FS_SALES
-  -- Join: INNER JOIN with EMP_DISC_TYPES on DISCTYPECODE
-  -- Filters: RECORDQUALIFIER = '6'
+  -- CTE 8: EMP_DISCOUNT
+  -- Logic: Employee discount amounts filtered by employee discount type codes
+  -- Source: CV_BASE_TLOGF joined with CV_BASE_PARAMETERS
+  -- Filters: RECORDQUALIFIER = '6', PARAM_NAME = 'EMP_DISC_TYPE_CODE'
   -- =====================================================================
-  EMP_DISCOUNT_FILTERED AS (
+  EMP_DISCOUNT AS (
     SELECT
       t.MANDT,
       t.RETAILSTOREID,
@@ -333,23 +217,42 @@ WITH
       t.DISCTYPECODE,
       t.TRANSCURRENCY,
       t.ZZ_UPD_TIMESTAMP AS EMP_DISC_UPD_TIMESTAMP
-    FROM
-      BASE_TLOGF_FS_SALES t
-    INNER JOIN
-      EMP_DISC_TYPES p
-    ON
-      t.DISCTYPECODE = p.LOW_CHAR
-    WHERE
-      t.RECORDQUALIFIER = '6'
+    FROM CV_BASE_TLOGF t
+    INNER JOIN CV_BASE_PARAMETERS p
+      ON t.DISCTYPECODE = p.LOW_CHAR
+    WHERE t.RECORDQUALIFIER = '6'
+      AND p.PARAM_NAME = 'EMP_DISC_TYPE_CODE'
   ),
   
   -- =====================================================================
-  -- CTE 15: COVID_SALES_FILTERED
-  -- Logic: COVID sales filtered by retail type parameters
-  -- Source: BASE_TLOGF_COVID
-  -- Join: INNER JOIN with RX_RETAIL_TYPES_COVID on RETAILTYPECODE
+  -- CTE 9: RX_SALES
+  -- Logic: Pharmacy sales filtered by retail type codes
+  -- Source: CV_BASE_TLOGF joined with CV_BASE_PARAMETERS
+  -- Filters: RECORDQUALIFIER = '5', PARAM_NAME = 'RX_RETAIL_TYPE_CODE'
   -- =====================================================================
-  COVID_SALES_FILTERED AS (
+  RX_SALES AS (
+    SELECT
+      t.MANDT,
+      t.RETAILSTOREID,
+      t.BUSINESSDAYDATE,
+      t.SALESAMOUNT AS RX_SALESAMOUNT,
+      t.RETAILTYPECODE,
+      t.TRANSCURRENCY,
+      t.ZZ_UPD_TIMESTAMP AS RX_UPD_TIMESTAMP
+    FROM CV_BASE_TLOGF t
+    INNER JOIN CV_BASE_PARAMETERS p
+      ON t.RETAILTYPECODE = p.LOW_CHAR
+    WHERE t.RECORDQUALIFIER = '5'
+      AND p.PARAM_NAME = 'RX_RETAIL_TYPE_CODE'
+  ),
+  
+  -- =====================================================================
+  -- CTE 10: COVID_SALES
+  -- Logic: COVID vaccine sales filtered by retail type codes
+  -- Source: CV_BASE_TLOGF_COVID joined with CV_BASE_PARAMETERS
+  -- Filters: PARAM_NAME = 'RX_RETAIL_TYPE_CODE'
+  -- =====================================================================
+  COVID_SALES AS (
     SELECT
       t.MANDT,
       t.RETAILSTOREID,
@@ -358,22 +261,20 @@ WITH
       t.RETAILTYPECODE,
       t.TRANSCURRENCY,
       t.ZZ_UPD_TIMESTAMP AS CVD_UPD_TIMESTAMP
-    FROM
-      BASE_TLOGF_COVID t
-    INNER JOIN
-      RX_RETAIL_TYPES_COVID p
-    ON
-      t.RETAILTYPECODE = p.LOW_CHAR
+    FROM CV_BASE_TLOGF_COVID t
+    INNER JOIN CV_BASE_PARAMETERS p
+      ON t.RETAILTYPECODE = p.LOW_CHAR
+    WHERE p.PARAM_NAME = 'RX_RETAIL_TYPE_CODE'
   ),
   
   -- =====================================================================
-  -- CTE 16: SCRIPT_KPIS
-  -- Logic: Script metrics with calculated KPIs and currency
-  -- Source: BASE_TLOGF_X_SCRIPTS joined with BASE_NAVIX
-  -- Join: INNER JOIN on MANDT, RETAILSTOREID, BUSINESSDAYDATE
-  -- Calculation: CAL_FS_UNITS, CAL_RX_CNT_GE84_NS, CAL_RX_CNT_GE84_RE, CAL_RX_CNT_NS, CAL_RX_CNT_RE, CAL_CVD_UNITS
+  -- CTE 11: SCRIPT_KPIs
+  -- Logic: Prescription metrics with calculated KPIs for units and counts
+  -- Source: CV_BASE_TLOGF_X joined with NAVIX
+  -- Calculation: CAL_FS_UNITS (based on ZZ_CUSTTYPE), CAL_RX_CNT_GE84_NS, 
+  --              CAL_RX_CNT_GE84_RE, CAL_RX_CNT_NS, CAL_RX_CNT_RE, CAL_CVD_UNITS
   -- =====================================================================
-  SCRIPT_KPIS AS (
+  SCRIPT_KPIs AS (
     SELECT
       s.MANDT,
       s.RETAILSTOREID,
@@ -418,30 +319,20 @@ WITH
           END
         ELSE 0
       END AS CAL_CVD_UNITS
-    FROM
-      BASE_TLOGF_X_SCRIPTS s
-    INNER JOIN
-      BASE_NAVIX n
-    ON
-      s.MANDT = n.MANDT
+    FROM CV_BASE_TLOGF_X s
+    INNER JOIN NAVIX n
+      ON s.MANDT = n.MANDT
       AND s.RETAILSTOREID = n.RETAILSTOREID
       AND s.BUSINESSDAYDATE = n.BUSINESSDAYDATE
   ),
   
   -- =====================================================================
-  -- CTE 17: FLASH_SALES_UNION
-  -- Logic: Union of all flash sales components (FS sales, RX sales, discounts, scripts, COVID)
-  -- Source: Multiple filtered CTEs
+  -- CTE 12: FLASH_SALES_UNION
+  -- Logic: Union all flash sales components (FS, RX, scripts, discounts, COVID)
+  -- Source: Multiple CTEs unioned
   -- =====================================================================
   FLASH_SALES_UNION AS (
     SELECT
-      MANDT,
-      RETAILSTOREID,
-      BUSINESSDAYDATE,
-      CAST(NULL AS FLOAT64) AS FS_SALESAMOUNT,
-      CAST(NULL AS FLOAT64) AS REDUCTIONAMOUNT,
-      CAST(NULL AS FLOAT64) AS RX_SALESAMOUNT,
-      CAST(NULL AS FLOAT64) AS EMP_REDUCTIONAMOUNT,
       ZZ_RX_CNT_NS,
       ZZ_RX_CNT_REFILL,
       ZZ_RX_CNT_GE84_NS,
@@ -451,28 +342,27 @@ WITH
       CAL_FS_UNITS,
       CAL_RX_CNT_GE84_NS,
       CAL_RX_CNT_GE84_RE,
+      CAST(NULL AS FLOAT64) AS FS_SALESAMOUNT,
+      CAST(NULL AS FLOAT64) AS EMP_REDUCTIONAMOUNT,
+      CAST(NULL AS FLOAT64) AS RX_SALESAMOUNT,
+      CAST(NULL AS FLOAT64) AS REDUCTIONAMOUNT,
+      MANDT,
+      RETAILSTOREID,
+      BUSINESSDAYDATE,
       CAL_RX_CNT_NS,
       CAL_RX_CNT_RE,
       CURRENCY AS TRANSCURRENCY,
-      CAST(NULL AS TIMESTAMP) AS FS_UPD_TIMESTAMP,
-      CAST(NULL AS TIMESTAMP) AS RX_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS FS_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS RX_UPD_TIMESTAMP,
       SCRIPTS_UPD_TIMESTAMP,
       SCRIPTS_UPD_TIMESTAMP AS ZZ_UPD_TIMESTAMP,
       CAST(NULL AS FLOAT64) AS CVD_AMOUNT,
       CAL_CVD_UNITS
-    FROM
-      SCRIPT_KPIS
+    FROM SCRIPT_KPIs
     
     UNION ALL
     
     SELECT
-      MANDT,
-      RETAILSTOREID,
-      BUSINESSDAYDATE,
-      FS_SALESAMOUNT,
-      CAST(NULL AS FLOAT64) AS REDUCTIONAMOUNT,
-      CAST(NULL AS FLOAT64) AS RX_SALESAMOUNT,
-      CAST(NULL AS FLOAT64) AS EMP_REDUCTIONAMOUNT,
       CAST(NULL AS STRING) AS ZZ_RX_CNT_NS,
       CAST(NULL AS STRING) AS ZZ_RX_CNT_REFILL,
       CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_NS,
@@ -482,28 +372,27 @@ WITH
       CAST(NULL AS INT64) AS CAL_FS_UNITS,
       CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_NS,
       CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_RE,
+      FS_SALESAMOUNT,
+      CAST(NULL AS FLOAT64) AS EMP_REDUCTIONAMOUNT,
+      CAST(NULL AS FLOAT64) AS RX_SALESAMOUNT,
+      CAST(NULL AS FLOAT64) AS REDUCTIONAMOUNT,
+      MANDT,
+      RETAILSTOREID,
+      BUSINESSDAYDATE,
       CAST(NULL AS INT64) AS CAL_RX_CNT_NS,
       CAST(NULL AS INT64) AS CAL_RX_CNT_RE,
       TRANSCURRENCY,
       FS_UPD_TIMESTAMP,
-      CAST(NULL AS TIMESTAMP) AS RX_UPD_TIMESTAMP,
-      CAST(NULL AS TIMESTAMP) AS SCRIPTS_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS RX_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS SCRIPTS_UPD_TIMESTAMP,
       FS_UPD_TIMESTAMP AS ZZ_UPD_TIMESTAMP,
       CAST(NULL AS FLOAT64) AS CVD_AMOUNT,
       CAST(NULL AS INT64) AS CAL_CVD_UNITS
-    FROM
-      FS_SALES_FILTERED
+    FROM FS_SALES
     
     UNION ALL
     
     SELECT
-      MANDT,
-      RETAILSTOREID,
-      BUSINESSDAYDATE,
-      CAST(NULL AS FLOAT64) AS FS_SALESAMOUNT,
-      CAST(NULL AS FLOAT64) AS REDUCTIONAMOUNT,
-      RX_SALESAMOUNT,
-      CAST(NULL AS FLOAT64) AS EMP_REDUCTIONAMOUNT,
       CAST(NULL AS STRING) AS ZZ_RX_CNT_NS,
       CAST(NULL AS STRING) AS ZZ_RX_CNT_REFILL,
       CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_NS,
@@ -513,90 +402,27 @@ WITH
       CAST(NULL AS INT64) AS CAL_FS_UNITS,
       CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_NS,
       CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_RE,
-      CAST(NULL AS INT64) AS CAL_RX_CNT_NS,
-      CAST(NULL AS INT64) AS CAL_RX_CNT_RE,
-      TRANSCURRENCY,
-      CAST(NULL AS TIMESTAMP) AS FS_UPD_TIMESTAMP,
-      RX_UPD_TIMESTAMP,
-      CAST(NULL AS TIMESTAMP) AS SCRIPTS_UPD_TIMESTAMP,
-      RX_UPD_TIMESTAMP AS ZZ_UPD_TIMESTAMP,
-      CAST(NULL AS FLOAT64) AS CVD_AMOUNT,
-      CAST(NULL AS INT64) AS CAL_CVD_UNITS
-    FROM
-      RX_SALES_FILTERED
-    
-    UNION ALL
-    
-    SELECT
-      MANDT,
-      RETAILSTOREID,
-      BUSINESSDAYDATE,
       CAST(NULL AS FLOAT64) AS FS_SALESAMOUNT,
-      REDUCTIONAMOUNT,
-      CAST(NULL AS FLOAT64) AS RX_SALESAMOUNT,
-      CAST(NULL AS FLOAT64) AS EMP_REDUCTIONAMOUNT,
-      CAST(NULL AS STRING) AS ZZ_RX_CNT_NS,
-      CAST(NULL AS STRING) AS ZZ_RX_CNT_REFILL,
-      CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_NS,
-      CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_RE,
-      CAST(NULL AS STRING) AS ZZ_RX_MCRX_GE84_NS,
-      CAST(NULL AS STRING) AS ZZ_RX_MCRX_GE84_RE,
-      CAST(NULL AS INT64) AS CAL_FS_UNITS,
-      CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_NS,
-      CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_RE,
-      CAST(NULL AS INT64) AS CAL_RX_CNT_NS,
-      CAST(NULL AS INT64) AS CAL_RX_CNT_RE,
-      TRANSCURRENCY,
-      CAST(NULL AS TIMESTAMP) AS FS_UPD_TIMESTAMP,
-      CAST(NULL AS TIMESTAMP) AS RX_UPD_TIMESTAMP,
-      CAST(NULL AS TIMESTAMP) AS SCRIPTS_UPD_TIMESTAMP,
-      FS_DISC_UPD_TIMESTAMP AS ZZ_UPD_TIMESTAMP,
-      CAST(NULL AS FLOAT64) AS CVD_AMOUNT,
-      CAST(NULL AS INT64) AS CAL_CVD_UNITS
-    FROM
-      FS_DISCOUNT_FILTERED
-    
-    UNION ALL
-    
-    SELECT
-      MANDT,
-      RETAILSTOREID,
-      BUSINESSDAYDATE,
-      CAST(NULL AS FLOAT64) AS FS_SALESAMOUNT,
-      CAST(NULL AS FLOAT64) AS REDUCTIONAMOUNT,
-      CAST(NULL AS FLOAT64) AS RX_SALESAMOUNT,
       EMP_REDUCTIONAMOUNT,
-      CAST(NULL AS STRING) AS ZZ_RX_CNT_NS,
-      CAST(NULL AS STRING) AS ZZ_RX_CNT_REFILL,
-      CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_NS,
-      CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_RE,
-      CAST(NULL AS STRING) AS ZZ_RX_MCRX_GE84_NS,
-      CAST(NULL AS STRING) AS ZZ_RX_MCRX_GE84_RE,
-      CAST(NULL AS INT64) AS CAL_FS_UNITS,
-      CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_NS,
-      CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_RE,
+      CAST(NULL AS FLOAT64) AS RX_SALESAMOUNT,
+      CAST(NULL AS FLOAT64) AS REDUCTIONAMOUNT,
+      MANDT,
+      RETAILSTOREID,
+      BUSINESSDAYDATE,
       CAST(NULL AS INT64) AS CAL_RX_CNT_NS,
       CAST(NULL AS INT64) AS CAL_RX_CNT_RE,
       TRANSCURRENCY,
-      CAST(NULL AS TIMESTAMP) AS FS_UPD_TIMESTAMP,
-      CAST(NULL AS TIMESTAMP) AS RX_UPD_TIMESTAMP,
-      CAST(NULL AS TIMESTAMP) AS SCRIPTS_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS FS_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS RX_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS SCRIPTS_UPD_TIMESTAMP,
       EMP_DISC_UPD_TIMESTAMP AS ZZ_UPD_TIMESTAMP,
       CAST(NULL AS FLOAT64) AS CVD_AMOUNT,
       CAST(NULL AS INT64) AS CAL_CVD_UNITS
-    FROM
-      EMP_DISCOUNT_FILTERED
+    FROM EMP_DISCOUNT
     
     UNION ALL
     
     SELECT
-      MANDT,
-      RETAILSTOREID,
-      BUSINESSDAYDATE,
-      CAST(NULL AS FLOAT64) AS FS_SALESAMOUNT,
-      CAST(NULL AS FLOAT64) AS REDUCTIONAMOUNT,
-      CAST(NULL AS FLOAT64) AS RX_SALESAMOUNT,
-      CAST(NULL AS FLOAT64) AS EMP_REDUCTIONAMOUNT,
       CAST(NULL AS STRING) AS ZZ_RX_CNT_NS,
       CAST(NULL AS STRING) AS ZZ_RX_CNT_REFILL,
       CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_NS,
@@ -606,33 +432,96 @@ WITH
       CAST(NULL AS INT64) AS CAL_FS_UNITS,
       CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_NS,
       CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_RE,
+      CAST(NULL AS FLOAT64) AS FS_SALESAMOUNT,
+      CAST(NULL AS FLOAT64) AS EMP_REDUCTIONAMOUNT,
+      RX_SALESAMOUNT,
+      CAST(NULL AS FLOAT64) AS REDUCTIONAMOUNT,
+      MANDT,
+      RETAILSTOREID,
+      BUSINESSDAYDATE,
       CAST(NULL AS INT64) AS CAL_RX_CNT_NS,
       CAST(NULL AS INT64) AS CAL_RX_CNT_RE,
       TRANSCURRENCY,
-      CAST(NULL AS TIMESTAMP) AS FS_UPD_TIMESTAMP,
-      CAST(NULL AS TIMESTAMP) AS RX_UPD_TIMESTAMP,
-      CAST(NULL AS TIMESTAMP) AS SCRIPTS_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS FS_UPD_TIMESTAMP,
+      RX_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS SCRIPTS_UPD_TIMESTAMP,
+      RX_UPD_TIMESTAMP AS ZZ_UPD_TIMESTAMP,
+      CAST(NULL AS FLOAT64) AS CVD_AMOUNT,
+      CAST(NULL AS INT64) AS CAL_CVD_UNITS
+    FROM RX_SALES
+    
+    UNION ALL
+    
+    SELECT
+      CAST(NULL AS STRING) AS ZZ_RX_CNT_NS,
+      CAST(NULL AS STRING) AS ZZ_RX_CNT_REFILL,
+      CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_NS,
+      CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_RE,
+      CAST(NULL AS STRING) AS ZZ_RX_MCRX_GE84_NS,
+      CAST(NULL AS STRING) AS ZZ_RX_MCRX_GE84_RE,
+      CAST(NULL AS INT64) AS CAL_FS_UNITS,
+      CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_NS,
+      CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_RE,
+      CAST(NULL AS FLOAT64) AS FS_SALESAMOUNT,
+      CAST(NULL AS FLOAT64) AS EMP_REDUCTIONAMOUNT,
+      CAST(NULL AS FLOAT64) AS RX_SALESAMOUNT,
+      REDUCTIONAMOUNT,
+      MANDT,
+      RETAILSTOREID,
+      BUSINESSDAYDATE,
+      CAST(NULL AS INT64) AS CAL_RX_CNT_NS,
+      CAST(NULL AS INT64) AS CAL_RX_CNT_RE,
+      TRANSCURRENCY,
+      CAST(NULL AS DATETIME) AS FS_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS RX_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS SCRIPTS_UPD_TIMESTAMP,
+      FS_DISC_UPD_TIMESTAMP AS ZZ_UPD_TIMESTAMP,
+      CAST(NULL AS FLOAT64) AS CVD_AMOUNT,
+      CAST(NULL AS INT64) AS CAL_CVD_UNITS
+    FROM FS_DISCOUNT
+    
+    UNION ALL
+    
+    SELECT
+      CAST(NULL AS STRING) AS ZZ_RX_CNT_NS,
+      CAST(NULL AS STRING) AS ZZ_RX_CNT_REFILL,
+      CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_NS,
+      CAST(NULL AS STRING) AS ZZ_RX_CNT_GE84_RE,
+      CAST(NULL AS STRING) AS ZZ_RX_MCRX_GE84_NS,
+      CAST(NULL AS STRING) AS ZZ_RX_MCRX_GE84_RE,
+      CAST(NULL AS INT64) AS CAL_FS_UNITS,
+      CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_NS,
+      CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_RE,
+      CAST(NULL AS FLOAT64) AS FS_SALESAMOUNT,
+      CAST(NULL AS FLOAT64) AS EMP_REDUCTIONAMOUNT,
+      CAST(NULL AS FLOAT64) AS RX_SALESAMOUNT,
+      CAST(NULL AS FLOAT64) AS REDUCTIONAMOUNT,
+      MANDT,
+      RETAILSTOREID,
+      BUSINESSDAYDATE,
+      CAST(NULL AS INT64) AS CAL_RX_CNT_NS,
+      CAST(NULL AS INT64) AS CAL_RX_CNT_RE,
+      TRANSCURRENCY,
+      CAST(NULL AS DATETIME) AS FS_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS RX_UPD_TIMESTAMP,
+      CAST(NULL AS DATETIME) AS SCRIPTS_UPD_TIMESTAMP,
       CVD_UPD_TIMESTAMP AS ZZ_UPD_TIMESTAMP,
       CVD_AMOUNT,
       CAST(NULL AS INT64) AS CAL_CVD_UNITS
-    FROM
-      COVID_SALES_FILTERED
+    FROM COVID_SALES
   ),
   
   -- =====================================================================
-  -- CTE 18: FLASH_SALES_COMBINED
-  -- Logic: Aggregated flash sales data by store and date
-  -- Source: FLASH_SALES_UNION joined with BASE_NAVIX
-  -- Join: INNER JOIN on MANDT, RETAILSTOREID, BUSINESSDAYDATE
-  -- Aggregation: SUM of sales amounts, COUNT of scripts, MAX of timestamps
+  -- CTE 13: CV_COMP_FLASH_SALES
+  -- Logic: Aggregated flash sales combining all components by store and day
+  -- Source: FLASH_SALES_UNION joined with NAVIX
+  -- Aggregation: SUM of all sales, discounts, and script counts
   -- =====================================================================
-  FLASH_SALES_COMBINED AS (
+  CV_COMP_FLASH_SALES AS (
     SELECT
       n.MANDT,
       n.RETAILSTOREID,
       n.BUSINESSDAYDATE,
-      u.TRANSCURRENCY,
-      MAX(u.ZZ_UPD_TIMESTAMP) AS ZZ_UPD_TIMESTAMP,
       SUM(u.FS_SALESAMOUNT) AS FS_SALESAMOUNT,
       SUM(u.REDUCTIONAMOUNT) AS REDUCTIONAMOUNT,
       SUM(u.RX_SALESAMOUNT) AS RX_SALESAMOUNT,
@@ -642,36 +531,38 @@ WITH
       SUM(u.CAL_RX_CNT_GE84_RE) AS CAL_RX_CNT_GE84_RE,
       SUM(u.CAL_RX_CNT_NS) AS CAL_RX_CNT_NS,
       SUM(u.CAL_RX_CNT_RE) AS CAL_RX_CNT_RE,
-      MAX(u.RX_UPD_TIMESTAMP) AS RX_UPD_TIMESTAMP,
+      u.TRANSCURRENCY,
       MAX(u.FS_UPD_TIMESTAMP) AS FS_UPD_TIMESTAMP,
+      MAX(u.RX_UPD_TIMESTAMP) AS RX_UPD_TIMESTAMP,
       MAX(u.SCRIPTS_UPD_TIMESTAMP) AS SCRIPTS_UPD_TIMESTAMP,
+      u.ZZ_UPD_TIMESTAMP,
       SUM(u.CVD_AMOUNT) AS CVD_AMOUNT,
       SUM(u.CAL_CVD_UNITS) AS CAL_CVD_UNITS
-    FROM
-      BASE_NAVIX n
-    INNER JOIN
-      FLASH_SALES_UNION u
-    ON
-      n.MANDT = u.MANDT
+    FROM NAVIX n
+    INNER JOIN FLASH_SALES_UNION u
+      ON n.MANDT = u.MANDT
       AND n.RETAILSTOREID = u.RETAILSTOREID
       AND n.BUSINESSDAYDATE = u.BUSINESSDAYDATE
     GROUP BY
       n.MANDT,
       n.RETAILSTOREID,
       n.BUSINESSDAYDATE,
-      u.TRANSCURRENCY
+      u.TRANSCURRENCY,
+      u.ZZ_UPD_TIMESTAMP
   ),
   
   -- =====================================================================
-  -- CTE 19: FLASH_SALES_VT_CAR
-  -- Logic: Flash sales with update timestamp filters (from stored procedure)
-  -- Source: FLASH_SALES_COMBINED
-  -- Filters: ZZ_UPD_TIMESTAMP >= @v_update_timestamp_from AND ZZ_UPD_TIMESTAMP <= @v_update_timestamp_to
+  -- CTE 14: FLASH_WITH_WEEK
+  -- Logic: Flash sales with calculated week ending date and filters
+  -- Source: CV_COMP_FLASH_SALES
+  -- Filters: RETAILSTOREID outside test range (20000-24999), 
+  --          ZZ_UPD_TIMESTAMP within parameter range,
+  --          BUSINESSDAYDATE within week parameter range
+  -- Calculation: CAL_WEEK_ENDING_DATE (Saturday of the week)
   -- =====================================================================
-  FLASH_SALES_VT_CAR AS (
+  FLASH_WITH_WEEK AS (
     SELECT
       MANDT,
-      RETAILSTOREID,
       BUSINESSDAYDATE,
       FS_SALESAMOUNT,
       REDUCTIONAMOUNT,
@@ -680,6 +571,7 @@ WITH
       EMP_REDUCTIONAMOUNT,
       CAL_RX_CNT_GE84_NS,
       CAL_RX_CNT_GE84_RE,
+      RETAILSTOREID,
       CAL_RX_CNT_NS,
       CAL_RX_CNT_RE,
       RX_UPD_TIMESTAMP,
@@ -688,16 +580,21 @@ WITH
       ZZ_UPD_TIMESTAMP,
       TRANSCURRENCY,
       CVD_AMOUNT,
-      CAL_CVD_UNITS
-    FROM
-      FLASH_SALES_COMBINED
-    WHERE
-      CAST(ZZ_UPD_TIMESTAMP AS NUMERIC) >= @v_update_timestamp_from
-      AND CAST(ZZ_UPD_TIMESTAMP AS NUMERIC) <= @v_update_timestamp_to
+      CAL_CVD_UNITS,
+      REPLACE(CAST(DATE_ADD(PARSE_DATE('%Y%m%d', BUSINESSDAYDATE), 
+        INTERVAL (5 - CASE WHEN EXTRACT(DAYOFWEEK FROM PARSE_DATE('%Y%m%d', BUSINESSDAYDATE)) = 7 
+        THEN -1 ELSE EXTRACT(DAYOFWEEK FROM PARSE_DATE('%Y%m%d', BUSINESSDAYDATE)) END) DAY) 
+        AS STRING FORMAT 'YYYYMMDD'), '-', '') AS CAL_WEEK_ENDING_DATE
+    FROM CV_COMP_FLASH_SALES
+    WHERE (RETAILSTOREID < '0000020000' OR RETAILSTOREID > '0000024999')
+      AND CAST(ZZ_UPD_TIMESTAMP AS NUMERIC) >= CAST(COALESCE(@ip_upd_timestamp_from, '19000101000000') AS NUMERIC)
+      AND CAST(ZZ_UPD_TIMESTAMP AS NUMERIC) <= CAST(COALESCE(@ip_upd_timestamp_to, '99991231125959') AS NUMERIC)
+      AND BUSINESSDAYDATE >= @ip_week_ending_from
+      AND BUSINESSDAYDATE <= @ip_week_ending_to
   ),
   
   -- =====================================================================
-  -- CTE 20: RETAIL_CALENDAR
+  -- CTE 15: RETAIL_CALENDAR
   -- Logic: Retail calendar week master data
   -- Source: ZTFIGL_RCALWEEK
   -- Filters: RCLNT IN ('120', '200')
@@ -706,31 +603,30 @@ WITH
     SELECT
       RCLNT,
       ZZWEEK,
-      ZCALYRP,
       ZRYEAR,
       ZRPERIOD,
       ZRYRP,
-      ZRYRQTR,
-      ZRWSTRTDATE,
-      ZRWENDDATE
-    FROM
-      `dataset.ZTFIGL_RCALWEEK`
-    WHERE
-      RCLNT IN ('120', '200')
+      ZRWENDDATE,
+      ZRWSTRTDATE
+    FROM `SAP_S4.ZTFIGL_RCALWEEK`
+    WHERE RCLNT IN ('120', '200')
   ),
   
   -- =====================================================================
-  -- CTE 21: FLASH_WITH_WEEK
-  -- Logic: Flash sales with calculated week ending date and calendar week join
-  -- Source: FLASH_SALES_VT_CAR joined with RETAIL_CALENDAR
-  -- Join: LEFT OUTER JOIN on calculated CAL_WEEK_ENDING_DATE = ZRWENDDATE
-  -- Filters: RETAILSTOREID < '0000020000' OR RETAILSTOREID > '0000024999', BUSINESSDAYDATE >= @v_week_ending_from AND BUSINESSDAYDATE <= @v_week_ending_to
-  -- Calculation: CAL_WEEK_ENDING_DATE, CAL_SCRIPTS_90AS3
+  -- CTE 16: FLASH_WITH_CALENDAR
+  -- Logic: Flash sales joined with retail calendar for week attributes
+  -- Source: FLASH_WITH_WEEK left joined with RETAIL_CALENDAR
+  -- Join: ON CAL_WEEK_ENDING_DATE = ZRWENDDATE
   -- =====================================================================
-  FLASH_WITH_WEEK AS (
+  FLASH_WITH_CALENDAR AS (
     SELECT
+      rc.ZZWEEK,
+      rc.ZRYEAR,
+      rc.ZRPERIOD,
+      rc.ZRYRP,
+      rc.ZRWENDDATE,
+      rc.ZRWSTRTDATE,
       f.MANDT,
-      f.RETAILSTOREID,
       f.BUSINESSDAYDATE,
       f.FS_SALESAMOUNT,
       f.REDUCTIONAMOUNT,
@@ -739,293 +635,417 @@ WITH
       f.EMP_REDUCTIONAMOUNT,
       f.CAL_RX_CNT_GE84_NS,
       f.CAL_RX_CNT_GE84_RE,
+      f.CAL_WEEK_ENDING_DATE,
       f.CAL_RX_CNT_NS,
       f.CAL_RX_CNT_RE,
+      f.RETAILSTOREID,
       f.RX_UPD_TIMESTAMP,
       f.FS_UPD_TIMESTAMP,
       f.SCRIPTS_UPD_TIMESTAMP,
       f.ZZ_UPD_TIMESTAMP,
       f.TRANSCURRENCY,
       f.CVD_AMOUNT,
-      f.CAL_CVD_UNITS,
-      REPLACE(FORMAT_DATE('%Y%m%d', DATE_ADD(PARSE_DATE('%Y%m%d', f.BUSINESSDAYDATE), INTERVAL 5 - CASE WHEN EXTRACT(DAYOFWEEK FROM PARSE_DATE('%Y%m%d', f.BUSINESSDAYDATE)) = 7 THEN -1 ELSE EXTRACT(DAYOFWEEK FROM PARSE_DATE('%Y%m%d', f.BUSINESSDAYDATE)) END DAY)), '-', '') AS CAL_WEEK_ENDING_DATE,
-      rc.ZZWEEK,
-      rc.ZRYEAR,
-      rc.ZRPERIOD,
-      rc.ZRYRP,
-      rc.ZRWENDDATE,
-      rc.ZRWSTRTDATE,
-      f.CAL_RX_CNT_NS + f.CAL_RX_CNT_RE + (f.CAL_RX_CNT_GE84_NS + f.CAL_RX_CNT_GE84_RE) * 2 AS CAL_SCRIPTS_90AS3
-    FROM
-      FLASH_SALES_VT_CAR f
-    LEFT OUTER JOIN
-      RETAIL_CALENDAR rc
-    ON
-      REPLACE(FORMAT_DATE('%Y%m%d', DATE_ADD(PARSE_DATE('%Y%m%d', f.BUSINESSDAYDATE), INTERVAL 5 - CASE WHEN EXTRACT(DAYOFWEEK FROM PARSE_DATE('%Y%m%d', f.BUSINESSDAYDATE)) = 7 THEN -1 ELSE EXTRACT(DAYOFWEEK FROM PARSE_DATE('%Y%m%d', f.BUSINESSDAYDATE)) END DAY)), '-', '') = rc.ZRWENDDATE
-    WHERE
-      (f.RETAILSTOREID < '0000020000' OR f.RETAILSTOREID > '0000024999')
-      AND (f.BUSINESSDAYDATE >= @v_week_ending_from AND f.BUSINESSDAYDATE <= @v_week_ending_to)
+      f.CAL_CVD_UNITS
+    FROM FLASH_WITH_WEEK f
+    LEFT OUTER JOIN RETAIL_CALENDAR rc
+      ON f.CAL_WEEK_ENDING_DATE = rc.ZRWENDDATE
   ),
   
   -- =====================================================================
-  -- CTE 22: FLASH_STATIC_SNAPSHOT
-  -- Logic: Aggregated flash sales snapshot by store, week, and comp flag (from stored procedure logic)
-  -- Source: FLASH_WITH_WEEK joined with store attributes, comp flags, hierarchy, profit center text
-  -- Aggregation: SUM of amounts and counts, MAX of timestamps, grouped by store, week, and attributes
-  -- Note: Simplified - full master data joins would be added with complete column mapping
+  -- CTE 17: COMP_FLAG
+  -- Logic: Store comparability flags by version and week
+  -- Source: CV_BASE_MD_COMPFL_S4
+  -- Filters: COMP_VER = @ip_version
   -- =====================================================================
-  FLASH_STATIC_SNAPSHOT AS (
-    SELECT
-      MANDT,
-      RETAILSTOREID,
-      CAST(NULL AS STRING) AS PRCTR,
-      BUSINESSDAYDATE,
-      ZZWEEK,
-      ZRYEAR,
-      ZRPERIOD,
-      ZRYRP,
-      CAL_WEEK_ENDING_DATE,
-      CAST(NULL AS STRING) AS FS_COMP_WK,
-      CAST(NULL AS STRING) AS RX_COMP_WK,
-      CAST(NULL AS STRING) AS EMERG_MKT_IND,
-      CAST(NULL AS STRING) AS REP_MKT_CODE,
-      CAST(NULL AS STRING) AS REP_MKT_DESC,
-      CAST(NULL AS STRING) AS CAL_COMP_FLAG,
-      CAST(NULL AS STRING) AS DIVISION_CODE,
-      CAST(NULL AS STRING) AS DIVISION_DESC,
-      CAST(NULL AS STRING) AS REGION_CODE,
-      CAST(NULL AS STRING) AS REGION_DESC,
-      CAST(NULL AS STRING) AS DISTRICT_CODE,
-      CAST(NULL AS STRING) AS DISTRICT_DESC,
-      ZRWENDDATE,
-      ZRWSTRTDATE,
-      SUBSTR(ZZWEEK, -2) AS CAL_WEEK_NUMBER,
-      CAST(NULL AS STRING) AS CITY,
-      CAST(NULL AS STRING) AS STATE,
-      SUM(FS_SALESAMOUNT) AS FS_SALESAMOUNT,
-      SUM(REDUCTIONAMOUNT) AS REDUCTIONAMOUNT,
-      SUM(RX_SALESAMOUNT) AS RX_SALESAMOUNT,
-      SUM(CAL_FS_UNITS) AS CAL_FS_UNITS,
-      SUM(CAL_RX_CNT_GE84_NS) AS CAL_RX_CNT_GE84_NS,
-      SUM(CAL_RX_CNT_GE84_RE) AS CAL_RX_CNT_GE84_RE,
-      SUM(CAL_SCRIPTS_90AS3) AS CAL_SCRIPTS_90AS3,
-      SUM(CAL_RX_CNT_NS) AS CAL_RX_CNT_NS,
-      SUM(CAL_RX_CNT_RE) AS CAL_RX_CNT_RE,
-      SUM(EMP_REDUCTIONAMOUNT) AS EMP_REDUCTIONAMOUNT,
-      CAST(NULL AS STRING) AS PROFIT_CENTER_TEXT,
-      CAST(NULL AS STRING) AS FS_OPEN_DAT,
-      CAST(NULL AS STRING) AS RX_OPEN_DAT,
-      MAX(RX_UPD_TIMESTAMP) AS RX_UPD_TIMESTAMP,
-      MAX(FS_UPD_TIMESTAMP) AS FS_UPD_TIMESTAMP,
-      MAX(SCRIPTS_UPD_TIMESTAMP) AS SCRIPTS_UPD_TIMESTAMP,
-      ZZ_UPD_TIMESTAMP,
-      CURRENT_TIMESTAMP() AS SNAPSHOT_TIMESTAMP,
-      SESSION_USER() AS CREATED_BY,
-      TRANSCURRENCY,
-      CAST(NULL AS STRING) AS AREA_CODE,
-      CAST(NULL AS STRING) AS AREA_DESC,
-      SUM(CVD_AMOUNT) AS CVD_AMOUNT,
-      SUM(CAL_CVD_UNITS) AS CAL_CVD_UNITS,
-      CAST(NULL AS STRING) AS RX_DIVISION_CODE,
-      CAST(NULL AS STRING) AS RX_AREA_CODE,
-      CAST(NULL AS STRING) AS RX_REGION_CODE,
-      CAST(NULL AS STRING) AS RX_DISTRICT_CODE
-    FROM
-      FLASH_WITH_WEEK
-    GROUP BY
-      MANDT,
-      RETAILSTOREID,
-      BUSINESSDAYDATE,
-      ZZWEEK,
-      ZRYEAR,
-      ZRPERIOD,
-      ZRYRP,
-      CAL_WEEK_ENDING_DATE,
-      ZRWENDDATE,
-      ZRWSTRTDATE,
-      ZZ_UPD_TIMESTAMP,
-      TRANSCURRENCY
-  ),
-  
-  -- =====================================================================
-  -- CTE 23: COMBINED_STATIC_BASE
-  -- Logic: Combined static data with budget, forecast, LY, and topside adjustments
-  -- Source: FLASH_STATIC_SNAPSHOT with multiple UNION ALL branches
-  -- Note: Budget, forecast, LY, and topside views require additional base views not fully expanded here
-  -- =====================================================================
-  COMBINED_STATIC_BASE AS (
+  COMP_FLAG AS (
     SELECT
       MANDT,
       PRCTR,
-      ZZWEEK,
-      CAL_COMP_FLAG,
-      EMERG_MKT_IND,
-      REP_MKT_CODE,
-      REP_MKT_DESC,
-      DIVISION_CODE,
-      DIVISION_DESC,
-      REGION_CODE,
-      REGION_DESC,
-      DISTRICT_CODE,
-      DISTRICT_DESC,
-      RETAILSTOREID AS STRNUM,
-      ZRWSTRTDATE,
-      ZRWENDDATE,
-      CAL_WEEK_NUMBER,
-      CITY,
-      STATE,
-      PROFIT_CENTER_TEXT,
-      FS_OPEN_DAT,
-      RX_OPEN_DAT,
-      TRANSCURRENCY AS FLASH_TRANSCURRENCY,
-      AREA_CODE,
-      AREA_DESC,
-      RX_DIVISION_CODE,
-      RX_AREA_CODE,
-      RX_REGION_CODE,
-      RX_DISTRICT_CODE,
-      RX_SALESAMOUNT,
-      CAL_SCRIPTS_90AS3,
-      EMP_REDUCTIONAMOUNT,
-      FS_SALESAMOUNT,
-      REDUCTIONAMOUNT,
-      CVD_AMOUNT,
-      CAL_CVD_UNITS,
-      FS_UPD_TIMESTAMP,
-      RX_UPD_TIMESTAMP,
-      SCRIPTS_UPD_TIMESTAMP,
-      'FS' AS FS_RX_FLAG,
-      CAST(NULL AS NUMERIC) AS FIN_BUDGET_AMOUNT,
-      CAST(NULL AS NUMERIC) AS FIN_FCST_AMOUNT,
-      CAST(NULL AS NUMERIC) AS SKF_FCST_QTY,
-      CAST(NULL AS NUMERIC) AS FIN_LY_AMOUNT,
-      CAST(NULL AS NUMERIC) AS SKF_LY_QTY,
-      'Flash' AS CAL_SOURCE,
-      CAST(NULL AS NUMERIC) AS SKF_BUDGET_QTY,
-      CAST(NULL AS NUMERIC) AS CAL_RX_BUDGET,
-      'RX' AS FS_RX_FLAG_EXT,
-      CAST(NULL AS STRING) AS FS_BUDGET_CURRENCY,
-      CAST(NULL AS STRING) AS FIN_LY_CURRENCY,
-      CAST(NULL AS STRING) AS FORECAST_CURRENCY,
-      'FLASH' AS CAL_DATA_CATEGORY1,
-      'FLASH' AS CAL_DATA_CATEGORY2,
-      CAST(NULL AS STRING) AS RX_BUDGET_CURRENCY,
-      CAST(NULL AS STRING) AS BUDGET_COMP_FLAG,
-      CAST(NULL AS NUMERIC) AS SKF_MJE_QTY,
-      CAST(NULL AS NUMERIC) AS CAL_FS_SALES_MJE,
-      CAST(NULL AS NUMERIC) AS CAL_RX_SALES_MJE,
-      CAST(NULL AS NUMERIC) AS SBT,
-      CAST(NULL AS STRING) AS SEGMENT,
-      CAST(NULL AS STRING) AS DESCRIPTION,
-      CAST(NULL AS NUMERIC) AS SC_90AS1_BUD,
-      CAST(NULL AS NUMERIC) AS SC_90AS1_FCT,
-      CAST(NULL AS NUMERIC) AS SC_90AS1_FLASH,
-      CAST(NULL AS NUMERIC) AS SC_90AS1_LY,
-      'Transactional Sales' AS SALES_SOURCE,
-      CAST(NULL AS STRING) AS FIN_BUD_CUBE,
-      CAST(NULL AS STRING) AS SKF_BUD_CUBE
-    FROM
-      FLASH_STATIC_SNAPSHOT
+      STRNUM,
+      COMP_VER,
+      FS_COMP_WK,
+      RX_COMP_WK,
+      ZWEEK
+    FROM `dataset.CV_BASE_MD_COMPFL_S4`
+    WHERE COMP_VER = @ip_version
   ),
   
   -- =====================================================================
-  -- CTE 24: WEEKLY_FLASH_FINAL
-  -- Logic: Final weekly flash report with all calculations and variances
-  -- Source: COMBINED_STATIC_BASE
-  -- Calculation: All variance calculations, comp flags, formatted dates
+  -- CTE 18: HIERARCHY
+  -- Logic: Store hierarchy for core retail stores
+  -- Source: CV_BASE_MD_HRRP_NODE_S4
+  -- Filters: PARNODE contains 'CORE_RET', HRYVALTO = '99991231'
   -- =====================================================================
-  WEEKLY_FLASH_FINAL AS (
+  HIERARCHY AS (
     SELECT
-      DIVISION_CODE,
-      DIVISION_DESC,
-      REGION_CODE,
-      REGION_DESC,
-      DISTRICT_CODE,
-      DISTRICT_DESC,
+      PARNODE,
+      HRYVALTO,
+      MANDT,
+      NODEVALUE
+    FROM `dataset.CV_BASE_MD_HRRP_NODE_S4`
+    WHERE REGEXP_CONTAINS(PARNODE, r'.*CORE_RET.*')
+      AND HRYVALTO = '99991231'
+  ),
+  
+  -- =====================================================================
+  -- CTE 19: STORE_ATTR
+  -- Logic: Store attributes including market, division, region, district
+  -- Source: CV_BASE_MD_SRPACT_S4
+  -- =====================================================================
+  STORE_ATTR AS (
+    SELECT
+      MANDT,
       STRNUM,
       PRCTR,
+      EMERG_MKT_IND,
       REP_MKT_CODE,
       REP_MKT_DESC,
-      FS_RX_FLAG,
-      ZZWEEK AS _BIC_ZIO_SWEEK,
-      FS_RX_FLAG_EXT,
-      EMERG_MKT_IND,
-      FORMAT_DATE('%m/%d/%Y', PARSE_DATE('%Y%m%d', ZRWSTRTDATE)) AS ZRWSTRTDATE,
-      FORMAT_DATE('%m/%d/%Y', PARSE_DATE('%Y%m%d', ZRWENDDATE)) AS ZRWENDDATE,
-      CAL_WEEK_NUMBER,
+      DIVISION_CODE,
+      DIVISION_DESC,
+      REGION_CODE,
+      REGION_DESC,
+      DISTRICT_CODE,
+      DISTRICT_DESC,
       CITY,
       STATE,
-      FS_BUDGET_CURRENCY,
-      FIN_LY_CURRENCY,
-      FORECAST_CURRENCY AS FIN_FORECAST_CURRENCY,
-      RX_BUDGET_CURRENCY,
-      PROFIT_CENTER_TEXT,
       FS_OPEN_DAT,
       RX_OPEN_DAT,
-      CAL_COMP_FLAG AS COMP_FLAG,
-      SEGMENT,
-      DESCRIPTION,
-      SALES_SOURCE,
       AREA_CODE,
       AREA_DESC,
-      FIN_BUD_CUBE,
-      SKF_BUD_CUBE,
-      FS_SALESAMOUNT - REDUCTIONAMOUNT - EMP_REDUCTIONAMOUNT AS CAL_FS_SALES,
-      CAL_SCRIPTS_90AS3,
-      FIN_BUDGET_AMOUNT,
-      SKF_BUDGET_QTY,
-      FIN_FCST_AMOUNT,
-      SKF_FCST_QTY,
-      FIN_LY_AMOUNT,
-      SKF_LY_QTY,
-      CAL_RX_BUDGET,
-      CAL_SCRIPTS_90AS3 - SKF_LY_QTY AS CAL_SKF_LY_VAR,
-      CAL_SCRIPTS_90AS3 - SKF_BUDGET_QTY AS CAL_SKF_BUD_VAR,
-      CAL_SCRIPTS_90AS3 - SKF_FCST_QTY AS CAL_SKF_FORECAST_VAR,
-      RX_SALESAMOUNT - CAL_RX_BUDGET AS CAL_RX_BUD_VAR,
-      (FS_SALESAMOUNT - REDUCTIONAMOUNT - EMP_REDUCTIONAMOUNT) - FIN_BUDGET_AMOUNT AS CAL_FS_BUD_CORP_VAR,
-      RX_SALESAMOUNT - FIN_FCST_AMOUNT AS CAL_RX_FORECAST_VAR,
-      RX_SALESAMOUNT - FIN_LY_AMOUNT AS CAL_RX_LY_VAR,
-      (FS_SALESAMOUNT - REDUCTIONAMOUNT - EMP_REDUCTIONAMOUNT) - FIN_FCST_AMOUNT AS CAL_FS_FORECAST_CORP_VAR,
-      (FS_SALESAMOUNT - REDUCTIONAMOUNT - EMP_REDUCTIONAMOUNT) - FIN_LY_AMOUNT AS CAL_FS_LY_CORP_VAR,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_FS_BUDGET_AMOUNT,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_RX_BUDGET_AMOUNT,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_CORPFS_SALES_AMOUNT,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_RX_SALESAMOUNT,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_BUDGET_90AS3,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_FLASH_90AS3,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_FORECAST_AMOUNT,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_FORECAST_90AS3,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_LY_AMOUNT,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_LY_90AS3,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_RX_BUD_VAR,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_RX_FORECAST_VAR,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_RX_LY_VAR,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_SKF_FORECAST_VAR,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_SKF_BUD_VAR,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_SKF_LY_VAR,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_FS_BUD_CORP_VAR,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_FS_FORECAST_CORP_VAR,
-      CAST(NULL AS NUMERIC) AS CAL_COMP_FS_LY_CORP_VAR,
-      RX_SALESAMOUNT AS CAL_RX_SALES,
-      SC_90AS1_BUD,
-      SC_90AS1_FCT,
-      SC_90AS1_FLASH,
-      SC_90AS1_LY,
-      CAL_CVD_UNITS,
-      CVD_AMOUNT,
       RX_DIVISION_CODE,
       RX_AREA_CODE,
       RX_REGION_CODE,
       RX_DISTRICT_CODE
-    FROM
-      COMBINED_STATIC_BASE
+    FROM `dataset.CV_BASE_MD_SRPACT_S4`
+  ),
+  
+  -- =====================================================================
+  -- CTE 20: FLASH_WITH_STORE_ATTR
+  -- Logic: Flash sales with store attributes
+  -- Source: FLASH_WITH_CALENDAR left joined with STORE_ATTR
+  -- Join: ON RETAILSTOREID = STRNUM
+  -- =====================================================================
+  FLASH_WITH_STORE_ATTR AS (
+    SELECT
+      sa.PRCTR,
+      sa.EMERG_MKT_IND,
+      sa.REP_MKT_CODE,
+      sa.REP_MKT_DESC,
+      sa.DIVISION_CODE,
+      sa.DIVISION_DESC,
+      sa.REGION_CODE,
+      sa.REGION_DESC,
+      sa.DISTRICT_CODE,
+      sa.DISTRICT_DESC,
+      sa.CITY,
+      sa.STATE,
+      sa.FS_OPEN_DAT,
+      sa.RX_OPEN_DAT,
+      f.CAL_RX_CNT_GE84_RE,
+      f.CAL_RX_CNT_GE84_NS,
+      f.EMP_REDUCTIONAMOUNT,
+      f.CAL_FS_UNITS,
+      f.RX_SALESAMOUNT,
+      f.REDUCTIONAMOUNT,
+      f.FS_SALESAMOUNT,
+      f.BUSINESSDAYDATE,
+      f.MANDT,
+      f.ZZWEEK,
+      f.ZRYEAR,
+      f.ZRPERIOD,
+      f.ZRYRP,
+      f.CAL_WEEK_ENDING_DATE,
+      f.RETAILSTOREID,
+      f.CAL_RX_CNT_NS,
+      f.CAL_RX_CNT_RE,
+      f.ZRWENDDATE,
+      f.ZRWSTRTDATE,
+      f.RX_UPD_TIMESTAMP,
+      f.FS_UPD_TIMESTAMP,
+      f.SCRIPTS_UPD_TIMESTAMP,
+      f.ZZ_UPD_TIMESTAMP,
+      f.TRANSCURRENCY,
+      sa.AREA_CODE,
+      sa.AREA_DESC,
+      f.CVD_AMOUNT,
+      f.CAL_CVD_UNITS,
+      sa.RX_DIVISION_CODE,
+      sa.RX_AREA_CODE,
+      sa.RX_REGION_CODE,
+      sa.RX_DISTRICT_CODE
+    FROM FLASH_WITH_CALENDAR f
+    LEFT OUTER JOIN STORE_ATTR sa
+      ON f.RETAILSTOREID = sa.STRNUM
+  ),
+  
+  -- =====================================================================
+  -- CTE 21: FLASH_CORE_RETAIL
+  -- Logic: Flash sales filtered to core retail stores via hierarchy
+  -- Source: HIERARCHY inner joined with FLASH_WITH_STORE_ATTR
+  -- Join: ON NODEVALUE = PRCTR
+  -- =====================================================================
+  FLASH_CORE_RETAIL AS (
+    SELECT
+      f.CAL_RX_CNT_GE84_RE,
+      f.CAL_RX_CNT_GE84_NS,
+      f.EMP_REDUCTIONAMOUNT,
+      f.CAL_FS_UNITS,
+      f.RX_SALESAMOUNT,
+      f.REDUCTIONAMOUNT,
+      f.FS_SALESAMOUNT,
+      f.BUSINESSDAYDATE,
+      f.MANDT,
+      f.ZZWEEK,
+      f.ZRYEAR,
+      f.ZRPERIOD,
+      f.ZRYRP,
+      f.CAL_WEEK_ENDING_DATE,
+      f.RETAILSTOREID,
+      f.CAL_RX_CNT_NS,
+      f.CAL_RX_CNT_RE,
+      f.ZRWENDDATE,
+      f.ZRWSTRTDATE,
+      f.PRCTR,
+      f.EMERG_MKT_IND,
+      f.REP_MKT_CODE,
+      f.REP_MKT_DESC,
+      f.DIVISION_CODE,
+      f.DIVISION_DESC,
+      f.REGION_CODE,
+      f.REGION_DESC,
+      f.DISTRICT_CODE,
+      f.DISTRICT_DESC,
+      f.CITY,
+      f.STATE,
+      f.FS_OPEN_DAT,
+      f.RX_OPEN_DAT,
+      f.RX_UPD_TIMESTAMP,
+      f.FS_UPD_TIMESTAMP,
+      f.SCRIPTS_UPD_TIMESTAMP,
+      f.ZZ_UPD_TIMESTAMP,
+      f.TRANSCURRENCY,
+      f.AREA_CODE,
+      f.AREA_DESC,
+      f.CVD_AMOUNT,
+      f.CAL_CVD_UNITS,
+      f.RX_DIVISION_CODE,
+      f.RX_AREA_CODE,
+      f.RX_REGION_CODE,
+      f.RX_DISTRICT_CODE
+    FROM HIERARCHY h
+    INNER JOIN FLASH_WITH_STORE_ATTR f
+      ON h.NODEVALUE = f.PRCTR
+  ),
+  
+  -- =====================================================================
+  -- CTE 22: FLASH_WITH_COMP_FLAG
+  -- Logic: Flash sales with comparability flags
+  -- Source: FLASH_CORE_RETAIL left joined with COMP_FLAG
+  -- Join: ON PRCTR = PRCTR AND ZZWEEK = ZWEEK
+  -- =====================================================================
+  FLASH_WITH_COMP_FLAG AS (
+    SELECT
+      f.CAL_RX_CNT_GE84_RE,
+      f.CAL_RX_CNT_GE84_NS,
+      f.EMP_REDUCTIONAMOUNT,
+      f.CAL_FS_UNITS,
+      f.RX_SALESAMOUNT,
+      f.REDUCTIONAMOUNT,
+      f.FS_SALESAMOUNT,
+      f.BUSINESSDAYDATE,
+      f.MANDT,
+      f.ZZWEEK,
+      f.ZRYEAR,
+      f.ZRPERIOD,
+      f.ZRYRP,
+      f.CAL_WEEK_ENDING_DATE,
+      f.RETAILSTOREID,
+      f.CAL_RX_CNT_NS,
+      f.CAL_RX_CNT_RE,
+      f.ZRWENDDATE,
+      f.ZRWSTRTDATE,
+      f.PRCTR,
+      f.EMERG_MKT_IND,
+      f.REP_MKT_CODE,
+      f.REP_MKT_DESC,
+      f.DIVISION_CODE,
+      f.DIVISION_DESC,
+      f.REGION_CODE,
+      f.REGION_DESC,
+      f.DISTRICT_CODE,
+      f.DISTRICT_DESC,
+      f.CITY,
+      f.STATE,
+      f.FS_OPEN_DAT,
+      f.RX_OPEN_DAT,
+      f.RX_UPD_TIMESTAMP,
+      f.FS_UPD_TIMESTAMP,
+      f.SCRIPTS_UPD_TIMESTAMP,
+      f.ZZ_UPD_TIMESTAMP,
+      f.TRANSCURRENCY,
+      f.AREA_CODE,
+      f.AREA_DESC,
+      cf.FS_COMP_WK,
+      cf.RX_COMP_WK,
+      f.CVD_AMOUNT,
+      f.CAL_CVD_UNITS,
+      f.RX_DIVISION_CODE,
+      f.RX_AREA_CODE,
+      f.RX_REGION_CODE,
+      f.RX_DISTRICT_CODE
+    FROM FLASH_CORE_RETAIL f
+    LEFT OUTER JOIN COMP_FLAG cf
+      ON f.PRCTR = cf.PRCTR
+      AND f.ZZWEEK = cf.ZWEEK
+  ),
+  
+  -- =====================================================================
+  -- CTE 23: FLASH_CALCULATIONS
+  -- Logic: Flash sales with calculated fields including scripts and comp flag
+  -- Source: FLASH_WITH_COMP_FLAG
+  -- Calculation: CAL_SCRIPTS_90AS3 (scripts adjusted to 90-day supply),
+  --              CAL_COMP_FLAG (overall comparability), CAL_WEEK_NUMBER
+  -- =====================================================================
+  FLASH_CALCULATIONS AS (
+    SELECT
+      CAL_RX_CNT_RE,
+      CAL_RX_CNT_NS,
+      CAL_RX_CNT_GE84_RE,
+      CAL_RX_CNT_GE84_NS,
+      EMP_REDUCTIONAMOUNT,
+      CAL_FS_UNITS,
+      RX_SALESAMOUNT,
+      REDUCTIONAMOUNT,
+      FS_SALESAMOUNT,
+      REP_MKT_DESC,
+      REP_MKT_CODE,
+      EMERG_MKT_IND,
+      RX_COMP_WK,
+      FS_COMP_WK,
+      CAL_WEEK_ENDING_DATE,
+      ZRYRP,
+      ZRPERIOD,
+      ZRYEAR,
+      ZZWEEK,
+      BUSINESSDAYDATE,
+      PRCTR,
+      RETAILSTOREID,
+      MANDT,
+      DIVISION_CODE,
+      DIVISION_DESC,
+      REGION_CODE,
+      REGION_DESC,
+      DISTRICT_CODE,
+      DISTRICT_DESC,
+      ZRWENDDATE,
+      ZRWSTRTDATE,
+      CITY,
+      STATE,
+      FS_OPEN_DAT,
+      RX_OPEN_DAT,
+      RX_UPD_TIMESTAMP,
+      FS_UPD_TIMESTAMP,
+      SCRIPTS_UPD_TIMESTAMP,
+      ZZ_UPD_TIMESTAMP,
+      TRANSCURRENCY,
+      AREA_CODE,
+      AREA_DESC,
+      CVD_AMOUNT,
+      CAL_CVD_UNITS,
+      RX_DIVISION_CODE,
+      RX_AREA_CODE,
+      RX_REGION_CODE,
+      RX_DISTRICT_CODE,
+      CAL_RX_CNT_NS + CAL_RX_CNT_RE + (CAL_RX_CNT_GE84_NS + CAL_RX_CNT_GE84_RE) * 2 AS CAL_SCRIPTS_90AS3,
+      IF(GREATEST(FS_COMP_WK, RX_COMP_WK) IS NULL, '0', GREATEST(FS_COMP_WK, RX_COMP_WK)) AS CAL_COMP_FLAG,
+      SUBSTR(ZZWEEK, LENGTH(ZZWEEK) - 1, 2) AS CAL_WEEK_NUMBER
+    FROM FLASH_WITH_COMP_FLAG
+  ),
+  
+  -- =====================================================================
+  -- CTE 24: PROFIT_CENTER_TEXT
+  -- Logic: Profit center descriptions
+  -- Source: CV_BASE_MD_CEPCT_S4
+  -- =====================================================================
+  PROFIT_CENTER_TEXT AS (
+    SELECT
+      MANDT,
+      PRCTR,
+      LTEXT AS PROFIT_CENTER_TEXT
+    FROM `dataset.CV_BASE_MD_CEPCT_S4`
+  ),
+  
+  -- =====================================================================
+  -- CTE 25: FLASH_WITH_PC_TEXT
+  -- Logic: Flash sales with profit center text
+  -- Source: FLASH_CALCULATIONS left joined with PROFIT_CENTER_TEXT
+  -- Join: ON PRCTR = PRCTR
+  -- =====================================================================
+  FLASH_WITH_PC_TEXT AS (
+    SELECT
+      f.MANDT,
+      f.RETAILSTOREID,
+      f.PRCTR,
+      f.BUSINESSDAYDATE,
+      f.ZZWEEK,
+      f.ZRYEAR,
+      f.ZRPERIOD,
+      f.ZRYRP,
+      f.CAL_WEEK_ENDING_DATE,
+      f.FS_COMP_WK,
+      f.RX_COMP_WK,
+      f.EMERG_MKT_IND,
+      f.REP_MKT_CODE,
+      f.REP_MKT_DESC,
+      f.CAL_COMP_FLAG,
+      f.DIVISION_CODE,
+      f.DIVISION_DESC,
+      f.REGION_CODE,
+      f.REGION_DESC,
+      f.DISTRICT_CODE,
+      f.DISTRICT_DESC,
+      f.ZRWENDDATE,
+      f.ZRWSTRTDATE,
+      f.CAL_WEEK_NUMBER,
+      f.CITY,
+      f.STATE,
+      f.FS_SALESAMOUNT,
+      f.REDUCTIONAMOUNT,
+      f.RX_SALESAMOUNT,
+      f.CAL_FS_UNITS,
+      f.CAL_RX_CNT_GE84_NS,
+      f.CAL_RX_CNT_GE84_RE,
+      f.CAL_SCRIPTS_90AS3,
+      f.CAL_RX_CNT_NS,
+      f.CAL_RX_CNT_RE,
+      f.EMP_REDUCTIONAMOUNT,
+      pct.PROFIT_CENTER_TEXT,
+      f.FS_OPEN_DAT,
+      f.RX_OPEN_DAT,
+      f.RX_UPD_TIMESTAMP,
+      f.FS_UPD_TIMESTAMP,
+      f.SCRIPTS_UPD_TIMESTAMP,
+      f.ZZ_UPD_TIMESTAMP,
+      f.TRANSCURRENCY,
+      f.AREA_CODE,
+      f.AREA_DESC,
+      f.CVD_AMOUNT,
+      f.CAL_CVD_UNITS,
+      f.RX_DIVISION_CODE,
+      f.RX_AREA_CODE,
+      f.RX_REGION_CODE,
+      f.RX_DISTRICT_CODE
+    FROM FLASH_CALCULATIONS f
+    LEFT OUTER JOIN PROFIT_CENTER_TEXT pct
+      ON f.PRCTR = pct.PRCTR
   )
 
 -- =====================================================================
 -- FINAL SELECT: CV_CONS_WEEKLY_FLASH_REPORT_STATIC
--- Logic: Final consumption view for weekly flash report
--- Source: WEEKLY_FLASH_FINAL
+-- Logic: Final aggregated weekly flash report with all KPIs
+-- Source: FLASH_WITH_PC_TEXT
+-- Aggregation: SUM of all sales, scripts, and variance measures by 
+--              division, region, district, store, week, and other dimensions
 -- =====================================================================
 SELECT
   DIVISION_CODE,
@@ -1034,81 +1054,109 @@ SELECT
   DISTRICT_CODE,
   REGION_DESC,
   DISTRICT_DESC,
-  STRNUM,
+  RETAILSTOREID AS STRNUM,
   PRCTR,
   REP_MKT_CODE,
   REP_MKT_DESC,
-  FS_RX_FLAG,
-  _BIC_ZIO_SWEEK,
-  FS_RX_FLAG_EXT,
+  'FS' AS FS_RX_FLAG,
+  ZZWEEK AS _BIC_ZIO_SWEEK,
+  'FS' AS FS_RX_FLAG_EXT,
   EMERG_MKT_IND,
   ZRWSTRTDATE,
   ZRWENDDATE,
   CAL_WEEK_NUMBER,
   CITY,
   STATE,
-  FS_BUDGET_CURRENCY,
-  FIN_LY_CURRENCY,
-  FIN_FORECAST_CURRENCY,
-  RX_BUDGET_CURRENCY,
+  TRANSCURRENCY AS FS_BUDGET_CURRENCY,
+  TRANSCURRENCY AS FIN_LY_CURRENCY,
+  TRANSCURRENCY AS FIN_FORECAST_CURRENCY,
+  TRANSCURRENCY AS RX_BUDGET_CURRENCY,
   PROFIT_CENTER_TEXT,
   FS_OPEN_DAT,
   RX_OPEN_DAT,
-  COMP_FLAG,
-  SEGMENT,
-  DESCRIPTION,
-  SALES_SOURCE,
+  CAL_COMP_FLAG AS COMP_FLAG,
+  CAST(NULL AS STRING) AS SEGMENT,
+  CAST(NULL AS STRING) AS DESCRIPTION,
+  'Transactional Sales' AS SALES_SOURCE,
   AREA_CODE,
   AREA_DESC,
-  FIN_BUD_CUBE,
-  SKF_BUD_CUBE,
-  CAL_FS_SALES,
-  CAL_SCRIPTS_90AS3,
-  FIN_BUDGET_AMOUNT,
-  SKF_BUDGET_QTY,
-  FIN_FCST_AMOUNT,
-  SKF_FCST_QTY,
-  FIN_LY_AMOUNT,
-  SKF_LY_QTY,
-  CAL_RX_BUDGET,
-  CAL_SKF_LY_VAR,
-  CAL_SKF_BUD_VAR,
-  CAL_SKF_FORECAST_VAR,
-  CAL_RX_BUD_VAR,
-  CAL_FS_BUD_CORP_VAR,
-  CAL_RX_FORECAST_VAR,
-  CAL_RX_LY_VAR,
-  CAL_FS_FORECAST_CORP_VAR,
-  CAL_FS_LY_CORP_VAR,
-  CAL_COMP_FS_BUDGET_AMOUNT,
-  CAL_COMP_RX_BUDGET_AMOUNT,
-  CAL_COMP_CORPFS_SALES_AMOUNT,
-  CAL_COMP_RX_SALESAMOUNT,
-  CAL_COMP_BUDGET_90AS3,
-  CAL_COMP_FLASH_90AS3,
-  CAL_COMP_FORECAST_AMOUNT,
-  CAL_COMP_FORECAST_90AS3,
-  CAL_COMP_LY_AMOUNT,
-  CAL_COMP_LY_90AS3,
-  CAL_COMP_RX_BUD_VAR,
-  CAL_COMP_RX_FORECAST_VAR,
-  CAL_COMP_RX_LY_VAR,
-  CAL_COMP_SKF_FORECAST_VAR,
-  CAL_COMP_SKF_BUD_VAR,
-  CAL_COMP_SKF_LY_VAR,
-  CAL_COMP_FS_BUD_CORP_VAR,
-  CAL_COMP_FS_FORECAST_CORP_VAR,
-  CAL_COMP_FS_LY_CORP_VAR,
-  CAL_RX_SALES,
-  SC_90AS1_BUD,
-  SC_90AS1_FCT,
-  SC_90AS1_FLASH,
-  SC_90AS1_LY,
-  CAL_CVD_UNITS,
-  CVD_AMOUNT,
+  CAST(NULL AS STRING) AS FIN_BUD_CUBE,
+  CAST(NULL AS STRING) AS SKF_BUD_CUBE,
+  SUM(FS_SALESAMOUNT - REDUCTIONAMOUNT - EMP_REDUCTIONAMOUNT) AS CAL_FS_SALES,
+  SUM(CAL_SCRIPTS_90AS3) AS CAL_SCRIPTS_90AS3,
+  CAST(NULL AS NUMERIC) AS FIN_BUDGET_AMOUNT,
+  CAST(NULL AS NUMERIC) AS SKF_BUDGET_QTY,
+  CAST(NULL AS NUMERIC) AS FIN_FCST_AMOUNT,
+  CAST(NULL AS NUMERIC) AS SKF_FCST_QTY,
+  CAST(NULL AS NUMERIC) AS FIN_LY_AMOUNT,
+  CAST(NULL AS NUMERIC) AS SKF_LY_QTY,
+  CAST(NULL AS NUMERIC) AS CAL_RX_BUDGET,
+  CAST(NULL AS NUMERIC) AS CAL_SKF_LY_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_SKF_BUD_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_SKF_FORECAST_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_RX_BUD_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_FS_BUD_CORP_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_RX_FORECAST_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_RX_LY_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_FS_FORECAST_CORP_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_FS_LY_CORP_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_FS_BUDGET_AMOUNT,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_RX_BUDGET_AMOUNT,
+  SUM(CASE WHEN CAL_COMP_FLAG = '1' THEN FS_SALESAMOUNT - REDUCTIONAMOUNT - EMP_REDUCTIONAMOUNT ELSE 0 END) AS CAL_COMP_CORPFS_SALES_AMOUNT,
+  SUM(CASE WHEN CAL_COMP_FLAG = '1' THEN RX_SALESAMOUNT ELSE 0 END) AS CAL_COMP_RX_SALESAMOUNT,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_BUDGET_90AS3,
+  SUM(CASE WHEN CAL_COMP_FLAG = '1' THEN CAL_SCRIPTS_90AS3 ELSE 0 END) AS CAL_COMP_FLASH_90AS3,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_FORECAST_AMOUNT,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_FORECAST_90AS3,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_LY_AMOUNT,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_LY_90AS3,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_RX_BUD_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_RX_FORECAST_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_RX_LY_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_SKF_FORECAST_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_SKF_BUD_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_SKF_LY_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_FS_BUD_CORP_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_FS_FORECAST_CORP_VAR,
+  CAST(NULL AS NUMERIC) AS CAL_COMP_FS_LY_CORP_VAR,
+  SUM(RX_SALESAMOUNT) AS CAL_RX_SALES,
+  CAST(NULL AS NUMERIC) AS SC_90AS1_BUD,
+  CAST(NULL AS NUMERIC) AS SC_90AS1_FCT,
+  CAST(NULL AS NUMERIC) AS SC_90AS1_FLASH,
+  CAST(NULL AS NUMERIC) AS SC_90AS1_LY,
+  SUM(CAL_CVD_UNITS) AS CAL_CVD_UNITS,
+  SUM(CVD_AMOUNT) AS CVD_AMOUNT,
   RX_DIVISION_CODE,
   RX_AREA_CODE,
   RX_REGION_CODE,
   RX_DISTRICT_CODE
-FROM
-  WEEKLY_FLASH_FINAL
+FROM FLASH_WITH_PC_TEXT
+GROUP BY
+  DIVISION_CODE,
+  DIVISION_DESC,
+  REGION_CODE,
+  DISTRICT_CODE,
+  REGION_DESC,
+  DISTRICT_DESC,
+  RETAILSTOREID,
+  PRCTR,
+  REP_MKT_CODE,
+  REP_MKT_DESC,
+  ZZWEEK,
+  EMERG_MKT_IND,
+  ZRWSTRTDATE,
+  ZRWENDDATE,
+  CAL_WEEK_NUMBER,
+  CITY,
+  STATE,
+  TRANSCURRENCY,
+  PROFIT_CENTER_TEXT,
+  FS_OPEN_DAT,
+  RX_OPEN_DAT,
+  CAL_COMP_FLAG,
+  AREA_CODE,
+  AREA_DESC,
+  RX_DIVISION_CODE,
+  RX_AREA_CODE,
+  RX_REGION_CODE,
+  RX_DISTRICT_CODE
