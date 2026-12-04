@@ -1,6 +1,9 @@
 -- CV_COMP_FIN_FLASH.sql
 
--- NOTE: Input parameters converted to table function parameters because BigQuery views cannot accept parameters
+-- NOTE: Calculation view converted to table function because input parameters are present; BigQuery views cannot accept parameters
+-- NOTE: Scalar function CVS_FRIP.Composite.Master::SFN_ACTUALS_COMP_FLAG used for IP_VERSION default value cannot be reproduced; provide default explicitly
+-- NOTE: Scalar function CVS_FRIP.Composite.Master::SFN_CURRENT_WEEK_START_DATE used for IP_WEEK_ENDING_FROM default value cannot be reproduced; provide default explicitly
+-- NOTE: Scalar function CVS_FRIP.Composite.Master::SFN_CURRENT_WEEK_END_DATE used for IP_WEEK_ENDING_TO default value cannot be reproduced; provide default explicitly
 CREATE OR REPLACE TABLE FUNCTION `dataset.CV_COMP_FIN_FLASH`(
   IP_VERSION STRING,
   IP_WEEK_ENDING_FROM STRING,
@@ -38,7 +41,7 @@ RETURNS TABLE<
   FS_SALESAMOUNT NUMERIC,
   REDUCTIONAMOUNT NUMERIC,
   RX_SALESAMOUNT NUMERIC,
-  CAL_FS_UNITS INT64,
+  CAL_FS_UNITS NUMERIC,
   CAL_RX_CNT_GE84_NS INT64,
   CAL_RX_CNT_GE84_RE INT64,
   CAL_SCRIPTS_90AS3 INT64,
@@ -56,7 +59,7 @@ RETURNS TABLE<
   AREA_CODE STRING,
   AREA_DESC STRING,
   CVD_AMOUNT NUMERIC,
-  CAL_CVD_UNITS INT64,
+  CAL_CVD_UNITS NUMERIC,
   RX_DIVISION_CODE STRING,
   RX_AREA_CODE STRING,
   RX_REGION_CODE STRING,
@@ -64,13 +67,6 @@ RETURNS TABLE<
 >
 AS (
   WITH
-    CV_BASE_FIN_FLASH_SALES_CAR AS (
-      -- NOTE: Reference to base calculation view CV_BASE_FIN_FLASH_SALES_CAR - replace with actual dataset.view_name
-      SELECT * FROM `dataset.CV_BASE_FIN_FLASH_SALES_CAR`
-      WHERE RX_UPD_TIMESTAMP >= IP_UPD_TIMESTAMP_FROM
-        AND RX_UPD_TIMESTAMP <= IP_UPD_TIMESTAMP_TO
-    ),
-    
     FLASH AS (
       SELECT
         MANDT,
@@ -92,14 +88,14 @@ AS (
         TRANSCURRENCY,
         CVD_AMOUNT,
         CAL_CVD_UNITS,
-        REPLACE(FORMAT_DATE('%Y%m%d', DATE_ADD(PARSE_DATE('%Y%m%d', BUSINESSDAYDATE), INTERVAL 5 - CASE WHEN EXTRACT(DAYOFWEEK FROM PARSE_DATE('%Y%m%d', BUSINESSDAYDATE)) = 7 THEN -1 ELSE EXTRACT(DAYOFWEEK FROM PARSE_DATE('%Y%m%d', BUSINESSDAYDATE)) END DAY)), '-', '') AS CAL_WEEK_ENDING_DATE
-      FROM CV_BASE_FIN_FLASH_SALES_CAR
-      WHERE (RETAILSTOREID < '0000020000' OR RETAILSTOREID > '0000024999')
+        REPLACE(CAST(DATE_ADD(PARSE_DATE('%Y%m%d', BUSINESSDAYDATE), INTERVAL (5 - CASE WHEN EXTRACT(DAYOFWEEK FROM PARSE_DATE('%Y%m%d', BUSINESSDAYDATE)) = 7 THEN -1 ELSE EXTRACT(DAYOFWEEK FROM PARSE_DATE('%Y%m%d', BUSINESSDAYDATE)) END) DAY) AS STRING FORMAT 'YYYYMMDD'), '-', '') AS CAL_WEEK_ENDING_DATE
+      FROM
+        `dataset.CV_BASE_FIN_FLASH_SALES_CAR`(IP_UPD_TIMESTAMP_FROM, IP_UPD_TIMESTAMP_TO)
+      WHERE
+        (RETAILSTOREID_CAR < '0000020000' OR RETAILSTOREID_CAR > '0000024999')
         AND (BUSINESSDAYDATE >= IP_WEEK_ENDING_FROM AND BUSINESSDAYDATE <= IP_WEEK_ENDING_TO)
     ),
-    
     RETAIL_CALENDAR AS (
-      -- NOTE: Reference to base calculation view CV_BASE_MD_RCALWEEK_S4 - replace with actual dataset.view_name
       SELECT
         RCLNT,
         ZZWEEK,
@@ -108,44 +104,45 @@ AS (
         ZRYRP,
         ZRWENDDATE,
         ZRWSTRTDATE
-      FROM `dataset.CV_BASE_MD_RCALWEEK_S4`
+      FROM
+        `dataset.CV_BASE_MD_RCALWEEK_S4`
     ),
-    
     WEEK AS (
       SELECT
-        rc.ZZWEEK,
-        rc.ZRYEAR,
-        rc.ZRPERIOD,
-        rc.ZRYRP,
-        rc.ZRWENDDATE,
-        rc.ZRWSTRTDATE,
-        f.MANDT,
-        f.BUSINESSDAYDATE,
-        f.FS_SALESAMOUNT,
-        f.REDUCTIONAMOUNT,
-        f.RX_SALESAMOUNT,
-        f.CAL_FS_UNITS,
-        f.EMP_REDUCTIONAMOUNT,
-        f.CAL_RX_CNT_GE84_NS,
-        f.CAL_RX_CNT_GE84_RE,
-        f.CAL_WEEK_ENDING_DATE,
-        f.CAL_RX_CNT_NS,
-        f.CAL_RX_CNT_RE,
-        f.RETAILSTOREID_CAR,
-        f.RX_UPD_TIMESTAMP,
-        f.FS_UPD_TIMESTAMP,
-        f.SCRIPTS_UPD_TIMESTAMP,
-        f.ZZ_UPD_TIMESTAMP,
-        f.TRANSCURRENCY,
-        f.CVD_AMOUNT,
-        f.CAL_CVD_UNITS
-      FROM FLASH f
-      LEFT OUTER JOIN RETAIL_CALENDAR rc
-        ON f.CAL_WEEK_ENDING_DATE = rc.ZRWENDDATE
+        RETAIL_CALENDAR.ZZWEEK,
+        RETAIL_CALENDAR.ZRYEAR,
+        RETAIL_CALENDAR.ZRPERIOD,
+        RETAIL_CALENDAR.ZRYRP,
+        RETAIL_CALENDAR.ZRWENDDATE,
+        RETAIL_CALENDAR.ZRWSTRTDATE,
+        FLASH.MANDT,
+        FLASH.BUSINESSDAYDATE,
+        FLASH.FS_SALESAMOUNT,
+        FLASH.REDUCTIONAMOUNT,
+        FLASH.RX_SALESAMOUNT,
+        FLASH.CAL_FS_UNITS,
+        FLASH.EMP_REDUCTIONAMOUNT,
+        FLASH.CAL_RX_CNT_GE84_NS,
+        FLASH.CAL_RX_CNT_GE84_RE,
+        FLASH.CAL_WEEK_ENDING_DATE,
+        FLASH.CAL_RX_CNT_NS,
+        FLASH.CAL_RX_CNT_RE,
+        FLASH.RETAILSTOREID_CAR,
+        FLASH.RX_UPD_TIMESTAMP,
+        FLASH.FS_UPD_TIMESTAMP,
+        FLASH.SCRIPTS_UPD_TIMESTAMP,
+        FLASH.ZZ_UPD_TIMESTAMP,
+        FLASH.TRANSCURRENCY,
+        FLASH.CVD_AMOUNT,
+        FLASH.CAL_CVD_UNITS
+      FROM
+        FLASH
+      LEFT OUTER JOIN
+        RETAIL_CALENDAR
+      ON
+        FLASH.CAL_WEEK_ENDING_DATE = RETAIL_CALENDAR.ZRWENDDATE
     ),
-    
     COMP_FLAG AS (
-      -- NOTE: Reference to base calculation view CV_BASE_MD_COMPFL_S4 - replace with actual dataset.view_name
       SELECT
         MANDT,
         PRCTR,
@@ -154,24 +151,24 @@ AS (
         FS_COMP_WK,
         RX_COMP_WK,
         ZWEEK
-      FROM `dataset.CV_BASE_MD_COMPFL_S4`
-      WHERE COMP_VER = IP_VERSION
+      FROM
+        `dataset.CV_BASE_MD_COMPFL_S4`
+      WHERE
+        COMP_VER = IP_VERSION
     ),
-    
     HIERARCHY AS (
-      -- NOTE: Reference to base calculation view CV_BASE_MD_HRRP_NODE_S4 - replace with actual dataset.view_name
       SELECT
         PARNODE,
         HRYVALTO,
         MANDT,
         NODEVALUE
-      FROM `dataset.CV_BASE_MD_HRRP_NODE_S4`
-      WHERE REGEXP_CONTAINS(PARNODE, r'.*CORE_RET.*')
+      FROM
+        `dataset.CV_BASE_MD_HRRP_NODE_S4`
+      WHERE
+        REGEXP_CONTAINS(PARNODE, r'.*CORE_RET.*')
         AND HRYVALTO = '99991231'
     ),
-    
     STORE_ATTR AS (
-      -- NOTE: Reference to base calculation view CV_BASE_MD_SRPACT_S4 - replace with actual dataset.view_name
       SELECT
         MANDT,
         STRNUM,
@@ -195,171 +192,177 @@ AS (
         RX_AREA_CODE,
         RX_REGION_CODE,
         RX_DISTRICT_CODE
-      FROM `dataset.CV_BASE_MD_SRPACT_S4`
+      FROM
+        `dataset.CV_BASE_MD_SRPACT_S4`
     ),
-    
     Join_6 AS (
       SELECT
-        sa.PRCTR,
-        sa.EMERG_MKT_IND,
-        sa.REP_MKT_CODE,
-        sa.REP_MKT_DESC,
-        sa.DIVISION_CODE,
-        sa.DIVISION_DESC,
-        sa.REGION_CODE,
-        sa.REGION_DESC,
-        sa.DISTRICT_CODE,
-        sa.DISTRICT_DESC,
-        sa.CITY,
-        sa.STATE,
-        sa.FS_OPEN_DAT,
-        sa.RX_OPEN_DAT,
-        w.CAL_RX_CNT_GE84_RE,
-        w.CAL_RX_CNT_GE84_NS,
-        w.EMP_REDUCTIONAMOUNT,
-        w.CAL_FS_UNITS,
-        w.RX_SALESAMOUNT,
-        w.REDUCTIONAMOUNT,
-        w.FS_SALESAMOUNT,
-        w.BUSINESSDAYDATE,
-        w.MANDT,
-        w.ZZWEEK,
-        w.ZRYEAR,
-        w.ZRPERIOD,
-        w.ZRYRP,
-        w.CAL_WEEK_ENDING_DATE,
-        w.RETAILSTOREID_CAR AS RETAILSTOREID,
-        w.CAL_RX_CNT_NS,
-        w.CAL_RX_CNT_RE,
-        w.ZRWENDDATE,
-        w.ZRWSTRTDATE,
-        w.RX_UPD_TIMESTAMP,
-        w.FS_UPD_TIMESTAMP,
-        w.SCRIPTS_UPD_TIMESTAMP,
-        w.ZZ_UPD_TIMESTAMP,
-        w.TRANSCURRENCY,
-        sa.AREA_CODE,
-        sa.AREA_DESC,
-        w.CVD_AMOUNT,
-        w.CAL_CVD_UNITS,
-        sa.RX_DIVISION_CODE,
-        sa.RX_AREA_CODE,
-        sa.RX_REGION_CODE,
-        sa.RX_DISTRICT_CODE
-      FROM WEEK w
-      LEFT OUTER JOIN STORE_ATTR sa
-        ON w.RETAILSTOREID_CAR = sa.STRNUM
+        STORE_ATTR.PRCTR,
+        STORE_ATTR.EMERG_MKT_IND,
+        STORE_ATTR.REP_MKT_CODE,
+        STORE_ATTR.REP_MKT_DESC,
+        STORE_ATTR.DIVISION_CODE,
+        STORE_ATTR.DIVISION_DESC,
+        STORE_ATTR.REGION_CODE,
+        STORE_ATTR.REGION_DESC,
+        STORE_ATTR.DISTRICT_CODE,
+        STORE_ATTR.DISTRICT_DESC,
+        STORE_ATTR.CITY,
+        STORE_ATTR.STATE,
+        STORE_ATTR.FS_OPEN_DAT,
+        STORE_ATTR.RX_OPEN_DAT,
+        WEEK.CAL_RX_CNT_GE84_RE,
+        WEEK.CAL_RX_CNT_GE84_NS,
+        WEEK.EMP_REDUCTIONAMOUNT,
+        WEEK.CAL_FS_UNITS,
+        WEEK.RX_SALESAMOUNT,
+        WEEK.REDUCTIONAMOUNT,
+        WEEK.FS_SALESAMOUNT,
+        WEEK.BUSINESSDAYDATE,
+        WEEK.MANDT,
+        WEEK.ZZWEEK,
+        WEEK.ZRYEAR,
+        WEEK.ZRPERIOD,
+        WEEK.ZRYRP,
+        WEEK.CAL_WEEK_ENDING_DATE,
+        WEEK.RETAILSTOREID_CAR AS RETAILSTOREID,
+        WEEK.CAL_RX_CNT_NS,
+        WEEK.CAL_RX_CNT_RE,
+        WEEK.ZRWENDDATE,
+        WEEK.ZRWSTRTDATE,
+        WEEK.RX_UPD_TIMESTAMP,
+        WEEK.FS_UPD_TIMESTAMP,
+        WEEK.SCRIPTS_UPD_TIMESTAMP,
+        WEEK.ZZ_UPD_TIMESTAMP,
+        WEEK.TRANSCURRENCY,
+        STORE_ATTR.AREA_CODE,
+        STORE_ATTR.AREA_DESC,
+        WEEK.CVD_AMOUNT,
+        WEEK.CAL_CVD_UNITS,
+        STORE_ATTR.RX_DIVISION_CODE,
+        STORE_ATTR.RX_AREA_CODE,
+        STORE_ATTR.RX_REGION_CODE,
+        STORE_ATTR.RX_DISTRICT_CODE
+      FROM
+        WEEK
+      LEFT OUTER JOIN
+        STORE_ATTR
+      ON
+        WEEK.RETAILSTOREID_CAR = STORE_ATTR.STRNUM
     ),
-    
     Join_3 AS (
       SELECT
-        j6.CAL_RX_CNT_GE84_RE,
-        j6.CAL_RX_CNT_GE84_NS,
-        j6.EMP_REDUCTIONAMOUNT,
-        j6.CAL_FS_UNITS,
-        j6.RX_SALESAMOUNT,
-        j6.REDUCTIONAMOUNT,
-        j6.FS_SALESAMOUNT,
-        j6.BUSINESSDAYDATE,
-        j6.MANDT,
-        j6.ZZWEEK,
-        j6.ZRYEAR,
-        j6.ZRPERIOD,
-        j6.ZRYRP,
-        j6.CAL_WEEK_ENDING_DATE,
-        j6.RETAILSTOREID,
-        j6.CAL_RX_CNT_NS,
-        j6.CAL_RX_CNT_RE,
-        j6.ZRWENDDATE,
-        j6.ZRWSTRTDATE,
-        j6.PRCTR,
-        j6.EMERG_MKT_IND,
-        j6.REP_MKT_CODE,
-        j6.REP_MKT_DESC,
-        j6.DIVISION_CODE,
-        j6.DIVISION_DESC,
-        j6.REGION_CODE,
-        j6.REGION_DESC,
-        j6.DISTRICT_CODE,
-        j6.DISTRICT_DESC,
-        j6.CITY,
-        j6.STATE,
-        j6.FS_OPEN_DAT,
-        j6.RX_OPEN_DAT,
-        j6.RX_UPD_TIMESTAMP,
-        j6.FS_UPD_TIMESTAMP,
-        j6.SCRIPTS_UPD_TIMESTAMP,
-        j6.ZZ_UPD_TIMESTAMP,
-        j6.TRANSCURRENCY,
-        j6.AREA_CODE,
-        j6.AREA_DESC,
-        j6.CVD_AMOUNT,
-        j6.CAL_CVD_UNITS,
-        j6.RX_DIVISION_CODE,
-        j6.RX_AREA_CODE,
-        j6.RX_REGION_CODE,
-        j6.RX_DISTRICT_CODE
-      FROM HIERARCHY h
-      INNER JOIN Join_6 j6
-        ON h.NODEVALUE = j6.PRCTR
+        Join_6.CAL_RX_CNT_GE84_RE,
+        Join_6.CAL_RX_CNT_GE84_NS,
+        Join_6.EMP_REDUCTIONAMOUNT,
+        Join_6.CAL_FS_UNITS,
+        Join_6.RX_SALESAMOUNT,
+        Join_6.REDUCTIONAMOUNT,
+        Join_6.FS_SALESAMOUNT,
+        Join_6.BUSINESSDAYDATE,
+        Join_6.MANDT,
+        Join_6.ZZWEEK,
+        Join_6.ZRYEAR,
+        Join_6.ZRPERIOD,
+        Join_6.ZRYRP,
+        Join_6.CAL_WEEK_ENDING_DATE,
+        Join_6.RETAILSTOREID,
+        Join_6.CAL_RX_CNT_NS,
+        Join_6.CAL_RX_CNT_RE,
+        Join_6.ZRWENDDATE,
+        Join_6.ZRWSTRTDATE,
+        Join_6.PRCTR,
+        Join_6.EMERG_MKT_IND,
+        Join_6.REP_MKT_CODE,
+        Join_6.REP_MKT_DESC,
+        Join_6.DIVISION_CODE,
+        Join_6.DIVISION_DESC,
+        Join_6.REGION_CODE,
+        Join_6.REGION_DESC,
+        Join_6.DISTRICT_CODE,
+        Join_6.DISTRICT_DESC,
+        Join_6.CITY,
+        Join_6.STATE,
+        Join_6.FS_OPEN_DAT,
+        Join_6.RX_OPEN_DAT,
+        Join_6.RX_UPD_TIMESTAMP,
+        Join_6.FS_UPD_TIMESTAMP,
+        Join_6.SCRIPTS_UPD_TIMESTAMP,
+        Join_6.ZZ_UPD_TIMESTAMP,
+        Join_6.TRANSCURRENCY,
+        Join_6.AREA_CODE,
+        Join_6.AREA_DESC,
+        Join_6.CVD_AMOUNT,
+        Join_6.CAL_CVD_UNITS,
+        Join_6.RX_DIVISION_CODE,
+        Join_6.RX_AREA_CODE,
+        Join_6.RX_REGION_CODE,
+        Join_6.RX_DISTRICT_CODE
+      FROM
+        HIERARCHY
+      INNER JOIN
+        Join_6
+      ON
+        HIERARCHY.NODEVALUE = Join_6.PRCTR
     ),
-    
     COMP_FLG AS (
       SELECT
-        j3.CAL_RX_CNT_GE84_RE,
-        j3.CAL_RX_CNT_GE84_NS,
-        j3.EMP_REDUCTIONAMOUNT,
-        j3.CAL_FS_UNITS,
-        j3.RX_SALESAMOUNT,
-        j3.REDUCTIONAMOUNT,
-        j3.FS_SALESAMOUNT,
-        j3.BUSINESSDAYDATE,
-        j3.MANDT,
-        j3.ZZWEEK,
-        j3.ZRYEAR,
-        j3.ZRPERIOD,
-        j3.ZRYRP,
-        j3.CAL_WEEK_ENDING_DATE,
-        j3.RETAILSTOREID,
-        j3.CAL_RX_CNT_NS,
-        j3.CAL_RX_CNT_RE,
-        j3.ZRWENDDATE,
-        j3.ZRWSTRTDATE,
-        j3.PRCTR,
-        j3.EMERG_MKT_IND,
-        j3.REP_MKT_CODE,
-        j3.REP_MKT_DESC,
-        j3.DIVISION_CODE,
-        j3.DIVISION_DESC,
-        j3.REGION_CODE,
-        j3.REGION_DESC,
-        j3.DISTRICT_CODE,
-        j3.DISTRICT_DESC,
-        j3.CITY,
-        j3.STATE,
-        j3.FS_OPEN_DAT,
-        j3.RX_OPEN_DAT,
-        j3.RX_UPD_TIMESTAMP,
-        j3.FS_UPD_TIMESTAMP,
-        j3.SCRIPTS_UPD_TIMESTAMP,
-        j3.ZZ_UPD_TIMESTAMP,
-        j3.TRANSCURRENCY,
-        j3.AREA_CODE,
-        j3.AREA_DESC,
-        cf.FS_COMP_WK,
-        cf.RX_COMP_WK,
-        j3.CVD_AMOUNT,
-        j3.CAL_CVD_UNITS,
-        j3.RX_DIVISION_CODE,
-        j3.RX_AREA_CODE,
-        j3.RX_REGION_CODE,
-        j3.RX_DISTRICT_CODE
-      FROM Join_3 j3
-      LEFT OUTER JOIN COMP_FLAG cf
-        ON j3.PRCTR = cf.PRCTR
-        AND j3.ZZWEEK = cf.ZWEEK
+        Join_3.CAL_RX_CNT_GE84_RE,
+        Join_3.CAL_RX_CNT_GE84_NS,
+        Join_3.EMP_REDUCTIONAMOUNT,
+        Join_3.CAL_FS_UNITS,
+        Join_3.RX_SALESAMOUNT,
+        Join_3.REDUCTIONAMOUNT,
+        Join_3.FS_SALESAMOUNT,
+        Join_3.BUSINESSDAYDATE,
+        Join_3.MANDT,
+        Join_3.ZZWEEK,
+        Join_3.ZRYEAR,
+        Join_3.ZRPERIOD,
+        Join_3.ZRYRP,
+        Join_3.CAL_WEEK_ENDING_DATE,
+        Join_3.RETAILSTOREID,
+        Join_3.CAL_RX_CNT_NS,
+        Join_3.CAL_RX_CNT_RE,
+        Join_3.ZRWENDDATE,
+        Join_3.ZRWSTRTDATE,
+        Join_3.PRCTR,
+        Join_3.EMERG_MKT_IND,
+        Join_3.REP_MKT_CODE,
+        Join_3.REP_MKT_DESC,
+        Join_3.DIVISION_CODE,
+        Join_3.DIVISION_DESC,
+        Join_3.REGION_CODE,
+        Join_3.REGION_DESC,
+        Join_3.DISTRICT_CODE,
+        Join_3.DISTRICT_DESC,
+        Join_3.CITY,
+        Join_3.STATE,
+        Join_3.FS_OPEN_DAT,
+        Join_3.RX_OPEN_DAT,
+        Join_3.RX_UPD_TIMESTAMP,
+        Join_3.FS_UPD_TIMESTAMP,
+        Join_3.SCRIPTS_UPD_TIMESTAMP,
+        Join_3.ZZ_UPD_TIMESTAMP,
+        Join_3.TRANSCURRENCY,
+        Join_3.AREA_CODE,
+        Join_3.AREA_DESC,
+        COMP_FLAG.FS_COMP_WK,
+        COMP_FLAG.RX_COMP_WK,
+        Join_3.CVD_AMOUNT,
+        Join_3.CAL_CVD_UNITS,
+        Join_3.RX_DIVISION_CODE,
+        Join_3.RX_AREA_CODE,
+        Join_3.RX_REGION_CODE,
+        Join_3.RX_DISTRICT_CODE
+      FROM
+        Join_3
+      LEFT OUTER JOIN
+        COMP_FLAG
+      ON
+        Join_3.PRCTR = COMP_FLAG.PRCTR
+        AND Join_3.ZZWEEK = COMP_FLAG.ZWEEK
     ),
-    
     CALCULATIONS AS (
       SELECT
         CAL_RX_CNT_RE,
@@ -411,73 +414,39 @@ AS (
         RX_REGION_CODE,
         RX_DISTRICT_CODE,
         CAL_RX_CNT_NS + CAL_RX_CNT_RE + (CAL_RX_CNT_GE84_NS + CAL_RX_CNT_GE84_RE) * 2 AS CAL_SCRIPTS_90AS3,
-        CASE
-          WHEN GREATEST(FS_COMP_WK, RX_COMP_WK) IS NULL THEN '0'
-          ELSE GREATEST(FS_COMP_WK, RX_COMP_WK)
-        END AS CAL_COMP_FLAG,
-        SUBSTR(ZZWEEK, -2) AS CAL_WEEK_NUMBER
-      FROM COMP_FLG
+        IF(GREATEST(FS_COMP_WK, RX_COMP_WK) IS NULL, '0', GREATEST(FS_COMP_WK, RX_COMP_WK)) AS CAL_COMP_FLAG,
+        SUBSTR(ZZWEEK, LENGTH(ZZWEEK) - 1, 2) AS CAL_WEEK_NUMBER
+      FROM
+        COMP_FLG
     ),
-    
     EMPLOYEE_DISCOUNT AS (
       SELECT
-        MANDT,
-        CASE CAL_COMP_FLAG
-          WHEN '1' THEN '0000562075'
-          WHEN '0' THEN '0000562076'
-          ELSE CAST(NULL AS STRING)
-        END AS CAL_PRCTR,
-        BUSINESSDAYDATE,
-        ZZWEEK,
-        ZRYEAR,
-        ZRPERIOD,
+        SUM(EMP_REDUCTIONAMOUNT) AS EMP_REDUCTIONAMOUNT,
         ZRYRP,
-        ZRWENDDATE,
-        ZRWSTRTDATE,
-        CAL_WEEK_NUMBER,
+        ZRPERIOD,
+        ZRYEAR,
+        ZZWEEK,
+        BUSINESSDAYDATE,
         CAL_WEEK_ENDING_DATE,
         CAL_COMP_FLAG,
-        RX_COMP_WK,
-        FS_COMP_WK,
-        FS_OPEN_DAT,
-        RX_OPEN_DAT,
-        PRCTR AS PRCTR_ORG,
-        ZZ_UPD_TIMESTAMP,
-        TRANSCURRENCY,
-        AREA_CODE,
-        AREA_DESC,
-        RX_DIVISION_CODE,
-        RX_AREA_CODE,
-        RX_REGION_CODE,
-        RX_DISTRICT_CODE,
+        CAL_WEEK_NUMBER,
+        MANDT,
+        ZRWENDDATE,
+        ZRWSTRTDATE,
         CITY,
         STATE,
         DISTRICT_CODE,
         DISTRICT_DESC,
         REGION_CODE,
         REGION_DESC,
-        SUM(EMP_REDUCTIONAMOUNT) AS EMP_REDUCTIONAMOUNT,
-        MAX(RX_UPD_TIMESTAMP) AS RX_UPD_TIMESTAMP,
-        MAX(FS_UPD_TIMESTAMP) AS FS_UPD_TIMESTAMP,
-        MAX(SCRIPTS_UPD_TIMESTAMP) AS SCRIPTS_UPD_TIMESTAMP
-      FROM CALCULATIONS
-      GROUP BY
-        MANDT,
-        CAL_COMP_FLAG,
-        BUSINESSDAYDATE,
-        ZZWEEK,
-        ZRYEAR,
-        ZRPERIOD,
-        ZRYRP,
-        ZRWENDDATE,
-        ZRWSTRTDATE,
-        CAL_WEEK_NUMBER,
-        CAL_WEEK_ENDING_DATE,
         RX_COMP_WK,
         FS_COMP_WK,
         FS_OPEN_DAT,
         RX_OPEN_DAT,
-        PRCTR,
+        PRCTR AS PRCTR_ORG,
+        MAX(RX_UPD_TIMESTAMP) AS RX_UPD_TIMESTAMP,
+        MAX(FS_UPD_TIMESTAMP) AS FS_UPD_TIMESTAMP,
+        MAX(SCRIPTS_UPD_TIMESTAMP) AS SCRIPTS_UPD_TIMESTAMP,
         ZZ_UPD_TIMESTAMP,
         TRANSCURRENCY,
         AREA_CODE,
@@ -486,16 +455,46 @@ AS (
         RX_AREA_CODE,
         RX_REGION_CODE,
         RX_DISTRICT_CODE,
+        CASE CAL_COMP_FLAG
+          WHEN '1' THEN '0000562075'
+          WHEN '0' THEN '0000562076'
+          ELSE CAST(NULL AS STRING)
+        END AS CAL_PRCTR
+      FROM
+        CALCULATIONS
+      GROUP BY
+        ZRYRP,
+        ZRPERIOD,
+        ZRYEAR,
+        ZZWEEK,
+        BUSINESSDAYDATE,
+        CAL_WEEK_ENDING_DATE,
+        CAL_COMP_FLAG,
+        CAL_WEEK_NUMBER,
+        MANDT,
+        ZRWENDDATE,
+        ZRWSTRTDATE,
         CITY,
         STATE,
         DISTRICT_CODE,
         DISTRICT_DESC,
         REGION_CODE,
-        REGION_DESC
+        REGION_DESC,
+        RX_COMP_WK,
+        FS_COMP_WK,
+        FS_OPEN_DAT,
+        RX_OPEN_DAT,
+        PRCTR_ORG,
+        ZZ_UPD_TIMESTAMP,
+        TRANSCURRENCY,
+        AREA_CODE,
+        AREA_DESC,
+        RX_DIVISION_CODE,
+        RX_AREA_CODE,
+        RX_REGION_CODE,
+        RX_DISTRICT_CODE
     ),
-    
     COMP_NONCOMP_STORE_ATTR AS (
-      -- NOTE: Reference to base calculation view CV_BASE_MD_SRPACT_S4 - replace with actual dataset.view_name
       SELECT
         MANDT,
         STRNUM,
@@ -517,57 +516,60 @@ AS (
         RX_AREA_CODE,
         RX_REGION_CODE,
         RX_DISTRICT_CODE
-      FROM `dataset.CV_BASE_MD_SRPACT_S4`
-      WHERE PRCTR IN ('0000562075', '0000562076')
+      FROM
+        `dataset.CV_BASE_MD_SRPACT_S4`
+      WHERE
+        PRCTR IN ('0000562075', '0000562076')
     ),
-    
     Join_4 AS (
       SELECT
-        ed.MANDT,
-        ed.CAL_PRCTR AS PRCTR,
-        ed.BUSINESSDAYDATE,
-        ed.ZZWEEK,
-        ed.ZRYEAR,
-        ed.ZRPERIOD,
-        ed.ZRYRP,
-        ed.ZRWENDDATE,
-        ed.ZRWSTRTDATE,
-        ed.CAL_WEEK_NUMBER,
-        ed.EMP_REDUCTIONAMOUNT,
-        cnsa.EMERG_MKT_IND,
-        cnsa.REP_MKT_CODE,
-        cnsa.REP_MKT_DESC,
-        cnsa.DIVISION_CODE,
-        cnsa.DIVISION_DESC,
-        cnsa.REGION_CODE,
-        cnsa.REGION_DESC,
-        cnsa.DISTRICT_CODE,
-        cnsa.DISTRICT_DESC,
-        cnsa.CITY,
-        cnsa.STATE,
-        ed.CAL_COMP_FLAG,
-        ed.RX_COMP_WK,
-        ed.FS_COMP_WK,
-        cnsa.STRNUM,
-        ed.CAL_WEEK_ENDING_DATE,
-        ed.FS_OPEN_DAT,
-        ed.RX_OPEN_DAT,
-        ed.RX_UPD_TIMESTAMP,
-        ed.FS_UPD_TIMESTAMP,
-        ed.SCRIPTS_UPD_TIMESTAMP,
-        ed.ZZ_UPD_TIMESTAMP,
-        ed.TRANSCURRENCY,
-        cnsa.AREA_CODE,
-        cnsa.AREA_DESC,
-        cnsa.RX_DIVISION_CODE,
-        cnsa.RX_AREA_CODE,
-        cnsa.RX_REGION_CODE,
-        cnsa.RX_DISTRICT_CODE
-      FROM EMPLOYEE_DISCOUNT ed
-      LEFT OUTER JOIN COMP_NONCOMP_STORE_ATTR cnsa
-        ON ed.CAL_PRCTR = cnsa.PRCTR
+        EMPLOYEE_DISCOUNT.MANDT,
+        EMPLOYEE_DISCOUNT.CAL_PRCTR AS PRCTR,
+        EMPLOYEE_DISCOUNT.BUSINESSDAYDATE,
+        EMPLOYEE_DISCOUNT.ZZWEEK,
+        EMPLOYEE_DISCOUNT.ZRYEAR,
+        EMPLOYEE_DISCOUNT.ZRPERIOD,
+        EMPLOYEE_DISCOUNT.ZRYRP,
+        EMPLOYEE_DISCOUNT.ZRWENDDATE,
+        EMPLOYEE_DISCOUNT.ZRWSTRTDATE,
+        EMPLOYEE_DISCOUNT.CAL_WEEK_NUMBER,
+        EMPLOYEE_DISCOUNT.EMP_REDUCTIONAMOUNT,
+        COMP_NONCOMP_STORE_ATTR.EMERG_MKT_IND,
+        COMP_NONCOMP_STORE_ATTR.REP_MKT_CODE,
+        COMP_NONCOMP_STORE_ATTR.REP_MKT_DESC,
+        COMP_NONCOMP_STORE_ATTR.DIVISION_CODE,
+        COMP_NONCOMP_STORE_ATTR.DIVISION_DESC,
+        COMP_NONCOMP_STORE_ATTR.REGION_CODE,
+        COMP_NONCOMP_STORE_ATTR.REGION_DESC,
+        COMP_NONCOMP_STORE_ATTR.DISTRICT_CODE,
+        COMP_NONCOMP_STORE_ATTR.DISTRICT_DESC,
+        COMP_NONCOMP_STORE_ATTR.CITY,
+        COMP_NONCOMP_STORE_ATTR.STATE,
+        EMPLOYEE_DISCOUNT.CAL_COMP_FLAG,
+        EMPLOYEE_DISCOUNT.RX_COMP_WK,
+        EMPLOYEE_DISCOUNT.FS_COMP_WK,
+        COMP_NONCOMP_STORE_ATTR.STRNUM,
+        EMPLOYEE_DISCOUNT.CAL_WEEK_ENDING_DATE,
+        EMPLOYEE_DISCOUNT.FS_OPEN_DAT,
+        EMPLOYEE_DISCOUNT.RX_OPEN_DAT,
+        EMPLOYEE_DISCOUNT.RX_UPD_TIMESTAMP,
+        EMPLOYEE_DISCOUNT.FS_UPD_TIMESTAMP,
+        EMPLOYEE_DISCOUNT.SCRIPTS_UPD_TIMESTAMP,
+        EMPLOYEE_DISCOUNT.ZZ_UPD_TIMESTAMP,
+        EMPLOYEE_DISCOUNT.TRANSCURRENCY,
+        COMP_NONCOMP_STORE_ATTR.AREA_CODE,
+        COMP_NONCOMP_STORE_ATTR.AREA_DESC,
+        COMP_NONCOMP_STORE_ATTR.RX_DIVISION_CODE,
+        COMP_NONCOMP_STORE_ATTR.RX_AREA_CODE,
+        COMP_NONCOMP_STORE_ATTR.RX_REGION_CODE,
+        COMP_NONCOMP_STORE_ATTR.RX_DISTRICT_CODE
+      FROM
+        EMPLOYEE_DISCOUNT
+      LEFT OUTER JOIN
+        COMP_NONCOMP_STORE_ATTR
+      ON
+        EMPLOYEE_DISCOUNT.CAL_PRCTR = COMP_NONCOMP_STORE_ATTR.PRCTR
     ),
-    
     Union_1 AS (
       SELECT
         RETAILSTOREID,
@@ -621,10 +623,9 @@ AS (
         RX_AREA_CODE,
         RX_REGION_CODE,
         RX_DISTRICT_CODE
-      FROM CALCULATIONS
-      
+      FROM
+        CALCULATIONS
       UNION ALL
-      
       SELECT
         STRNUM AS RETAILSTOREID,
         CAL_WEEK_ENDING_DATE,
@@ -639,7 +640,7 @@ AS (
         CAST(NULL AS NUMERIC) AS FS_SALESAMOUNT,
         CAST(NULL AS NUMERIC) AS REDUCTIONAMOUNT,
         CAST(NULL AS NUMERIC) AS RX_SALESAMOUNT,
-        CAST(NULL AS INT64) AS CAL_FS_UNITS,
+        CAST(NULL AS NUMERIC) AS CAL_FS_UNITS,
         CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_NS,
         CAST(NULL AS INT64) AS CAL_RX_CNT_GE84_RE,
         CAST(NULL AS INT64) AS CAL_SCRIPTS_90AS3,
@@ -672,82 +673,83 @@ AS (
         AREA_CODE,
         AREA_DESC,
         CAST(NULL AS NUMERIC) AS CVD_AMOUNT,
-        CAST(NULL AS INT64) AS CAL_CVD_UNITS,
+        CAST(NULL AS NUMERIC) AS CAL_CVD_UNITS,
         RX_DIVISION_CODE,
         RX_AREA_CODE,
         RX_REGION_CODE,
         RX_DISTRICT_CODE
-      FROM Join_4
+      FROM
+        Join_4
     ),
-    
     PROFIT_CENTER_TEXT AS (
-      -- NOTE: Reference to base calculation view CV_BASE_MD_CEPCT_S4 - replace with actual dataset.view_name
       SELECT
         MANDT,
         PRCTR,
         LTEXT AS PROFIT_CENTER_TEXT
-      FROM `dataset.CV_BASE_MD_CEPCT_S4`
+      FROM
+        `dataset.CV_BASE_MD_CEPCT_S4`
     ),
-    
     Join_5 AS (
       SELECT
-        u.MANDT,
-        u.RETAILSTOREID,
-        u.PRCTR,
-        u.BUSINESSDAYDATE,
-        u.ZZWEEK,
-        u.ZRYEAR,
-        u.ZRPERIOD,
-        u.ZRYRP,
-        u.CAL_WEEK_ENDING_DATE,
-        u.FS_COMP_WK,
-        u.RX_COMP_WK,
-        u.EMERG_MKT_IND,
-        u.REP_MKT_CODE,
-        u.REP_MKT_DESC,
-        u.CAL_COMP_FLAG,
-        u.DIVISION_CODE,
-        u.DIVISION_DESC,
-        u.REGION_CODE,
-        u.REGION_DESC,
-        u.DISTRICT_CODE,
-        u.DISTRICT_DESC,
-        u.ZRWENDDATE,
-        u.ZRWSTRTDATE,
-        u.CAL_WEEK_NUMBER,
-        u.CITY,
-        u.STATE,
-        u.FS_SALESAMOUNT,
-        u.REDUCTIONAMOUNT,
-        u.RX_SALESAMOUNT,
-        u.CAL_FS_UNITS,
-        u.CAL_RX_CNT_GE84_NS,
-        u.CAL_RX_CNT_GE84_RE,
-        u.CAL_SCRIPTS_90AS3,
-        u.CAL_RX_CNT_NS,
-        u.CAL_RX_CNT_RE,
-        u.EMP_REDUCTIONAMOUNT,
-        pct.PROFIT_CENTER_TEXT,
-        u.FS_OPEN_DAT,
-        u.RX_OPEN_DAT,
-        u.RX_UPD_TIMESTAMP,
-        u.FS_UPD_TIMESTAMP,
-        u.SCRIPTS_UPD_TIMESTAMP,
-        u.ZZ_UPD_TIMESTAMP,
-        u.TRANSCURRENCY,
-        u.AREA_CODE,
-        u.AREA_DESC,
-        u.CVD_AMOUNT,
-        u.CAL_CVD_UNITS,
-        u.RX_DIVISION_CODE,
-        u.RX_AREA_CODE,
-        u.RX_REGION_CODE,
-        u.RX_DISTRICT_CODE
-      FROM Union_1 u
-      LEFT OUTER JOIN PROFIT_CENTER_TEXT pct
-        ON u.PRCTR = pct.PRCTR
+        Union_1.MANDT,
+        Union_1.RETAILSTOREID,
+        Union_1.PRCTR,
+        Union_1.BUSINESSDAYDATE,
+        Union_1.ZZWEEK,
+        Union_1.ZRYEAR,
+        Union_1.ZRPERIOD,
+        Union_1.ZRYRP,
+        Union_1.CAL_WEEK_ENDING_DATE,
+        Union_1.FS_COMP_WK,
+        Union_1.RX_COMP_WK,
+        Union_1.EMERG_MKT_IND,
+        Union_1.REP_MKT_CODE,
+        Union_1.REP_MKT_DESC,
+        Union_1.CAL_COMP_FLAG,
+        Union_1.DIVISION_CODE,
+        Union_1.DIVISION_DESC,
+        Union_1.REGION_CODE,
+        Union_1.REGION_DESC,
+        Union_1.DISTRICT_CODE,
+        Union_1.DISTRICT_DESC,
+        Union_1.ZRWENDDATE,
+        Union_1.ZRWSTRTDATE,
+        Union_1.CAL_WEEK_NUMBER,
+        Union_1.CITY,
+        Union_1.STATE,
+        Union_1.FS_SALESAMOUNT,
+        Union_1.REDUCTIONAMOUNT,
+        Union_1.RX_SALESAMOUNT,
+        Union_1.CAL_FS_UNITS,
+        Union_1.CAL_RX_CNT_GE84_NS,
+        Union_1.CAL_RX_CNT_GE84_RE,
+        Union_1.CAL_SCRIPTS_90AS3,
+        Union_1.CAL_RX_CNT_NS,
+        Union_1.CAL_RX_CNT_RE,
+        Union_1.EMP_REDUCTIONAMOUNT,
+        PROFIT_CENTER_TEXT.PROFIT_CENTER_TEXT,
+        Union_1.FS_OPEN_DAT,
+        Union_1.RX_OPEN_DAT,
+        Union_1.RX_UPD_TIMESTAMP,
+        Union_1.FS_UPD_TIMESTAMP,
+        Union_1.SCRIPTS_UPD_TIMESTAMP,
+        Union_1.ZZ_UPD_TIMESTAMP,
+        Union_1.TRANSCURRENCY,
+        Union_1.AREA_CODE,
+        Union_1.AREA_DESC,
+        Union_1.CVD_AMOUNT,
+        Union_1.CAL_CVD_UNITS,
+        Union_1.RX_DIVISION_CODE,
+        Union_1.RX_AREA_CODE,
+        Union_1.RX_REGION_CODE,
+        Union_1.RX_DISTRICT_CODE
+      FROM
+        Union_1
+      LEFT OUTER JOIN
+        PROFIT_CENTER_TEXT
+      ON
+        Union_1.PRCTR = PROFIT_CENTER_TEXT.PRCTR
     )
-  
   SELECT
     MANDT,
     RETAILSTOREID,
@@ -801,7 +803,8 @@ AS (
     RX_AREA_CODE,
     RX_REGION_CODE,
     RX_DISTRICT_CODE
-  FROM Join_5
+  FROM
+    Join_5
 );
 
 -- API Cost: $0.00
