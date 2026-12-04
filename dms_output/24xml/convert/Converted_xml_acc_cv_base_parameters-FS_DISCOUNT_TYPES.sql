@@ -1,6 +1,10 @@
 -- File: CV_BASE_PARAMETERS.sql
 
-CREATE OR REPLACE VIEW `dataset.CV_BASE_PARAMETERS` AS
+CREATE OR REPLACE VIEW `dataset.CV_BASE_PARAMETERS`
+OPTIONS (
+  description = 'Base View for Parameters table'
+)
+AS
 WITH Projection_1 AS (
   SELECT
     MANDT AS MANDT,
