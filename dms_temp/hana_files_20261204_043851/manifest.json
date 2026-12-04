@@ -1,0 +1,69 @@
+{
+  "run_id": "hana_files_20261204_043851",
+  "zip_name": "hana_files.zip",
+  "input_kind": "folder",
+  "created_utc": "2026-12-04T04:39:00.484753+00:00",
+  "repo": "ELANSURIYAA/Hana_BQ_DMS",
+  "branch": "main",
+  "temp_folder": "dms_temp",
+  "output_folder": "dms_output/hana_files/convert",
+  "files": [
+    {
+      "source_path": "CV_BASE_FIN_WEEKLY_BUDGET_S4.txt",
+      "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_BASE_FIN_WEEKLY_BUDGET_S4.txt",
+      "size_bytes": 24140,
+      "base_name": "CV_BASE_FIN_WEEKLY_BUDGET_S4",
+      "steps": {}
+    },
+    {
+      "source_path": "CV_BASE_MD_CEPCT_S4.txt",
+      "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_BASE_MD_CEPCT_S4.txt",
+      "size_bytes": 5514,
+      "base_name": "CV_BASE_MD_CEPCT_S4",
+      "steps": {}
+    },
+    {
+      "source_path": "CV_BASE_MD_HRRP_NODE_S4.txt",
+      "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_BASE_MD_HRRP_NODE_S4.txt",
+      "size_bytes": 7007,
+      "base_name": "CV_BASE_MD_HRRP_NODE_S4",
+      "steps": {}
+    },
+    {
+      "source_path": "CV_BASE_MD_RCAIWEEK_S4.txt",
+      "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_BASE_MD_RCAIWEEK_S4.txt",
+      "size_bytes": 6049,
+      "base_name": "CV_BASE_MD_RCAIWEEK_S4",
+      "steps": {}
+    },
+    {
+      "source_path": "CV_COMP_FIN_BUDGET_STATIC.txt",
+      "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_COMP_FIN_BUDGET_STATIC.txt",
+      "size_bytes": 83189,
+      "base_name": "CV_COMP_FIN_BUDGET_STATIC",
+      "steps": {}
+    },
+    {
+      "source_path": "CV_COMP_MD_COMPFL_STATIC.txt",
+      "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_COMP_MD_COMPFL_STATIC.txt",
+      "size_bytes": 7401,
+      "base_name": "CV_COMP_MD_COMPFL_STATIC",
+      "steps": {}
+    },
+    {
+      "source_path": "CV_COMP_MD_SRPACT_STATIC.txt",
+      "github_path": "dms_temp/hana_files_20261204_043851/extracted/CV_COMP_MD_SRPACT_STATIC.txt",
+      "size_bytes": 33982,
+      "base_name": "CV_COMP_MD_SRPACT_STATIC",
+      "steps": {}
+    },
+    {
+      "source_path": "STP_WSS_SRP_ATTRIBUTES.txt",
+      "github_path": "dms_temp/hana_files_20261204_043851/extracted/STP_WSS_SRP_ATTRIBUTES.txt",
+      "size_bytes": 5473,
+      "base_name": "STP_WSS_SRP_ATTRIBUTES",
+      "steps": {}
+    }
+  ],
+  "skipped": []
+}
