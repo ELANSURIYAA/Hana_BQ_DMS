@@ -1,6 +1,6 @@
 <div style="border:1px solid #d0d7de;border-radius:6px;overflow:hidden;font-family:Arial,sans-serif;width:100%;margin-bottom:15px;">
     <div style="background:#1f4e79;color:white;padding:10px;font-size:16px;font-weight:bold;">
-        SAP HANA Calculation View Documentation: CV_CONS_WEEKLY_FLASH_REPORT_STATIC
+        CV_CONS_WEEKLY_FLASH_REPORT_STATIC - Calculation View Documentation
     </div>
     <table style="border-collapse:collapse;width:100%;">
         <tr>
@@ -13,22 +13,18 @@
         </tr>
         <tr>
             <td style="padding:8px;border:1px solid #ddd;background:#f5f5f5;"><b>Description</b></td>
-            <td style="padding:8px;border:1px solid #ddd;">Static Flash Report Report Consumption View</td>
+            <td style="padding:8px;border:1px solid #ddd;">Static FLash Report Report Consumption View</td>
         </tr>
     </table>
 </div>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">1. Overview of Program</h3>
 
-CV_CONS_WEEKLY_FLASH_REPORT_STATIC is a HANA Calculation View designed to serve as a consumption layer for weekly flash reporting across front store and pharmacy operations. The view aggregates financial and operational metrics including sales amounts, budget figures, forecasts, last year comparisons, and script volumes across organizational hierarchies (Division, Region, District, Store) and market segments, enabling business users to analyze performance variances and trends for reporting and decision-making purposes.
+CV_CONS_WEEKLY_FLASH_REPORT_STATIC is a HANA Calculation View designed to serve as a reporting consumption layer for weekly flash reports. This view aggregates financial and operational data combining front store (FS) and pharmacy (RX) sales, budget, forecast, and last year metrics across organizational hierarchies including division, region, district, and store levels to support business performance analysis and variance reporting.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">2. Code Structure and Design</h3>
 
-<b>Structure:</b> The calculation view follows a simple two-layer architecture consisting of a single Projection node (WEEKLY_FLASH) that consumes data from the source calculation view CV_COMP_FIN_FLASH_COMBINED_STATIC, followed by an Aggregation output layer that exposes 82 attributes and 44 measures to consuming applications. The view is configured as a CUBE data category with tree-based calculation scenario type, optimized for aggregation and reporting.
-
-<b>Key Components:</b> The primary components include one Projection calculation view node (WEEKLY_FLASH) that performs direct field mapping from the source CV_COMP_FIN_FLASH_COMBINED_STATIC calculation view, an Aggregation output layer with 82 attributes (including organizational dimensions like DIVISION_CODE, REGION_CODE, DISTRICT_CODE, STRNUM, PRCTR, temporal attributes like _BIC_ZIO_SWEEK, ZRWSTRTDATE, ZRWENDDATE, and operational flags like FS_RX_FLAG, EMERG_MKT_IND, CAL_COMP_FLAG) and 44 measures (including financial amounts like CAL_FS_SALES, FIN_BUDGET_AMOUNT, FIN_FCST_AMOUNT, FIN_LY_AMOUNT, script quantities like CAL_SCRIPTS_90AS3, SKF_BUDGET_QTY, and variance calculations like CAL_SKF_LY_VAR, CAL_FS_BUD_VAR, CAL_RX_FORECAST_VAR), and two local dimension hierarchies (HIER_REGION with 4 levels: Division, Region, District, Store; HIER_MARKET with 2 levels: Market, Store) that enable drill-down analysis.
-
-<b>Dependencies & Performance:</b> The view has a direct dependency on the CV_COMP_FIN_FLASH_COMBINED_STATIC calculation view located in the CVS_FRIP.Composite.FI package, which serves as the single data source. Performance is optimized through the use of HANA's Calculation Engine with aggregation type set to "sum" for all measures, enabling efficient in-memory aggregation. The view is configured with checkAnalyticPrivileges set to false and applyPrivilegeType set to NONE, indicating no analytic privilege enforcement at this layer. The view supports cross-client data access (defaultClient="crossClient") and includes currency attributes (FS_BUDGET_CURRENCY, FIN_LY_CURRENCY, FIN_FORECAST_CURRENCY, RX_BUDGET_CURRENCY) for multi-currency reporting scenarios, with one measure (CAL_FS_SALES) configured with a fixed USD currency.
+<b>Structure:</b> The calculation view follows a simple two-layer architecture consisting of a Projection node (WEEKLY_FLASH) that consumes data from a source Calculation View (CV_COMP_FIN_FLASH_COMBINED_STATIC), followed by an Aggregation output layer that exposes measures and attributes for reporting consumption. <b>Key Components:</b> The view contains one Projection node that performs direct field mapping from the source composite view CV_COMP_FIN_FLASH_COMBINED_STATIC, 82 output attributes including organizational dimensions (Division, Area, Region, District, Store, Profit Center), time dimensions (Week, Retail Week Start/End Date), flags (FS_RX_FLAG, EMERG_MKT_IND, COMP_FLAG), and 44 base measures covering sales amounts, script quantities, budget, forecast, last year values, and variance calculations across FS and RX business segments. The logical model defines two local hierarchies: HIER_REGION (Division → Region → District → Store) and HIER_MARKET (Report Market → Store). <b>Dependencies & Performance:</b> The view depends on the upstream calculation view CV_COMP_FIN_FLASH_COMBINED_STATIC located in the CVS_FRIP.Composite.FI package and uses aggregation type SUM for all measures with cross-client data access enabled, supporting efficient aggregation at multiple hierarchy levels for flash reporting scenarios.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">3. Data Flow and Processing Logic</h3>
 
@@ -43,19 +39,11 @@ Projection Node: WEEKLY_FLASH
 </div>
 <div style="grid-column:4; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:5; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #F5A623; background:#FFF4E5; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Map 100 Fields (82 Attributes + 18 Measures)
+Aggregation Output Layer
 </div>
 <div style="grid-column:6; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
 <div style="grid-column:7; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #9B59B6; background:#F4ECF7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Aggregation Output Layer
-</div>
-<div style="grid-column:8; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:9; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E67E22; background:#FEF5E7; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-Apply Hierarchies (HIER_REGION, HIER_MARKET)
-</div>
-<div style="grid-column:10; grid-row:1; display:flex; align-items:center; justify-content:center; width:20px; font-size:16px;">→</div>
-<div style="grid-column:11; grid-row:1; width:130px; height:63px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:1.2; border-radius:6px; border:2px solid #E74C3C; background:#FDEDEC; padding:6px; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere; white-space:normal; overflow:hidden;">
-END: Reporting Output View
+END: Reporting Output
 </div>
 </div>
 </div>
@@ -159,14 +147,14 @@ END: Reporting Output View
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_SALES</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation, Fixed Currency USD</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_SCRIPTS_90AS3</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_SCRIPTS_90AS3</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
@@ -180,49 +168,49 @@ END: Reporting Output View
 <td style="padding:8px;border:1px solid #ddd;">FIN_BUDGET_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">FIN_BUDGET_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation, Currency from FS_BUDGET_CURRENCY</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation, currency attribute FS_BUDGET_CURRENCY</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">SKF_BUDGET_QTY</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">SKF_BUDGET_QTY</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">FIN_FCST_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">FIN_FCST_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation, Currency from FIN_FORECAST_CURRENCY</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation, currency attribute FIN_FORECAST_CURRENCY</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">SKF_FCST_QTY</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">SKF_FCST_QTY</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">FIN_LY_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">FIN_LY_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation, Currency from FIN_LY_CURRENCY</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation, currency attribute FIN_LY_CURRENCY</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">SKF_LY_QTY</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">SKF_LY_QTY</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_BUDGET</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_BUDGET</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation, Currency from RX_BUDGET_CURRENCY</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation, currency attribute RX_BUDGET_CURRENCY</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
@@ -236,7 +224,7 @@ END: Reporting Output View
 <td style="padding:8px;border:1px solid #ddd;">EMERG_MKT_IND</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_EMERG_MKT_IND</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Source field renamed from CAL_EMERG_MKT_IND</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Source field name differs (CAL_EMERG_MKT_IND)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
@@ -306,84 +294,84 @@ END: Reporting Output View
 <td style="padding:8px;border:1px solid #ddd;">CAL_SKF_LY_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_SKF_LY_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_SKF_BUD_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_SKF_BUD_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_SKF_FORECAST_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_SKF_FORECAST_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_BUD_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_BUD_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_BUD_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_BUD_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_BUD_CORP_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_BUD_CORP_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_FORECAST_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_FORECAST_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_LY_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_LY_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_FORECAST_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_FORECAST_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_LY_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_LY_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_FORECAST_CORP_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_FORECAST_CORP_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_LY_CORP_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_FS_LY_CORP_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
@@ -411,161 +399,161 @@ END: Reporting Output View
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_BUDGET_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_BUDGET_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_RX_BUDGET_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_RX_BUDGET_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_CORPFS_SALES_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_CORPFS_SALES_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_SALESAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_RX_SALESAMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_RX_SALESAMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_BUDGET_90AS3</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_BUDGET_90AS3</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FLASH_90AS3</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FLASH_90AS3</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FORECAST_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FORECAST_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FORECAST_90AS3</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FORECAST_90AS3</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_LY_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_LY_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_LY_90AS3</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_LY_90AS3</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_BUD_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_BUD_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_FORECAST_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_FORECAST_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_LY_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_LY_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_RX_BUD_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_RX_BUD_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_RX_FORECAST_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_RX_FORECAST_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_RX_LY_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_RX_LY_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_SKF_FORECAST_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_SKF_FORECAST_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_SKF_BUD_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_SKF_BUD_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_SKF_LY_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_SKF_LY_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_BUD_CORP_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_BUD_CORP_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_FORECAST_CORP_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_FORECAST_CORP_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_LY_CORP_VAR</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_COMP_FS_LY_CORP_VAR</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
@@ -600,7 +588,7 @@ END: Reporting Output View
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_SALES</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_RX_SALES</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
@@ -628,28 +616,28 @@ END: Reporting Output View
 <td style="padding:8px;border:1px solid #ddd;">SC_90AS1_BUD</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">SC_90AS1_BUD</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">SC_90AS1_FCT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">SC_90AS1_FCT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">SC_90AS1_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">SC_90AS1_FLASH</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">SC_90AS1_LY</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">SC_90AS1_LY</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
@@ -691,14 +679,14 @@ END: Reporting Output View
 <td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CAL_CVD_UNITS</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
 <td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
 <td style="padding:8px;border:1px solid #ddd;">CV_COMP_FIN_FLASH_COMBINED_STATIC</td>
 <td style="padding:8px;border:1px solid #ddd;">CVD_AMOUNT</td>
-<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment, Measure with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">1:1 Direct Assignment - Measure with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">WEEKLY_FLASH</td>
@@ -739,39 +727,39 @@ END: Reporting Output View
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Number of Objects/Nodes</td>
-<td style="padding:8px;border:1px solid #ddd;">1 Projection node, 1 Aggregation output layer</td>
+<td style="padding:8px;border:1px solid #ddd;">1 Projection Node, 1 Aggregation Output Layer</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Sources Used</td>
-<td style="padding:8px;border:1px solid #ddd;">1 source calculation view (CV_COMP_FIN_FLASH_COMBINED_STATIC)</td>
+<td style="padding:8px;border:1px solid #ddd;">1 Source Calculation View (CV_COMP_FIN_FLASH_COMBINED_STATIC)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Joins</td>
-<td style="padding:8px;border:1px solid #ddd;">0 joins</td>
+<td style="padding:8px;border:1px solid #ddd;">0 Joins</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Temporary/Cached Data</td>
-<td style="padding:8px;border:1px solid #ddd;">0 intermediate result sets</td>
+<td style="padding:8px;border:1px solid #ddd;">0 Intermediate Result Sets</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Aggregate Functions</td>
-<td style="padding:8px;border:1px solid #ddd;">44 measures with SUM aggregation</td>
+<td style="padding:8px;border:1px solid #ddd;">44 Base Measures with SUM aggregation</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Manipulation</td>
-<td style="padding:8px;border:1px solid #ddd;">100 direct field mappings (82 attributes, 18 measures), 1 field renamed (CAL_EMERG_MKT_IND to EMERG_MKT_IND), 0 filters</td>
+<td style="padding:8px;border:1px solid #ddd;">1 Projection Node with 95 field mappings, 0 Filter conditions</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Conditional Logic</td>
-<td style="padding:8px;border:1px solid #ddd;">0 conditional constructs</td>
+<td style="padding:8px;border:1px solid #ddd;">0 Conditional constructs</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Workflow Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Simple linear flow: 1 source view → 1 projection → 1 aggregation output, 2 local dimension hierarchies (HIER_REGION with 4 levels, HIER_MARKET with 2 levels)</td>
+<td style="padding:8px;border:1px solid #ddd;">Simple pass-through architecture with 2 local hierarchies (HIER_REGION with 4 levels, HIER_MARKET with 2 levels)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Performance Considerations</td>
-<td style="padding:8px;border:1px solid #ddd;">HANA Calculation Engine optimization enabled, all measures use SUM aggregation for efficient in-memory processing, no partitioning or indexing specified, cross-client data access enabled, no analytic privilege enforcement overhead</td>
+<td style="padding:8px;border:1px solid #ddd;">Aggregation-enabled output view, cross-client data access, no explicit partitioning or indexing defined, uses HANA Calculation Engine for aggregation processing</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Volume Handling</td>
@@ -779,29 +767,41 @@ END: Reporting Output View
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Dependency Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">1 external calculation view dependency (CV_COMP_FIN_FLASH_COMBINED_STATIC in CVS_FRIP.Composite.FI package), no ABAP routines, no function modules, no BW variables, no SDA connections</td>
+<td style="padding:8px;border:1px solid #ddd;">Single dependency on CV_COMP_FIN_FLASH_COMBINED_STATIC calculation view in CVS_FRIP.Composite.FI package, no external ABAP routines or function modules</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Overall Complexity Score</td>
-<td style="padding:8px;border:1px solid #ddd;">25 out of 100 (Low complexity - simple projection view with direct field mapping, no transformations, no joins, minimal logic)</td>
+<td style="padding:8px;border:1px solid #ddd;">25</td>
 </tr>
 </table>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">6. Sensitive and Privacy Data Assessment</h3>
 
-No sensitive data found
+<table style="border-collapse:collapse;width:100%;margin-bottom:15px;">
+<tr>
+<th style="padding:8px;border:1px solid #ddd;background:#1f4e79;color:white;text-align:left;">Field Name</th>
+<th style="padding:8px;border:1px solid #ddd;background:#1f4e79;color:white;text-align:left;">Sensitive Classification</th>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">CITY</td>
+<td style="padding:8px;border:1px solid #ddd;">PII - Location Data</td>
+</tr>
+<tr>
+<td style="padding:8px;border:1px solid #ddd;">STATE</td>
+<td style="padding:8px;border:1px solid #ddd;">PII - Location Data</td>
+</tr>
+</table>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">7. Key Outputs</h3>
 
 <ul>
-<li>The calculation view outputs a comprehensive dataset with 82 attributes and 44 measures covering organizational hierarchies (Division, Area, Region, District, Store, Profit Center), temporal dimensions (Week, Retail Week Start/End Dates), and operational metrics for both front store and pharmacy operations.</li>
-<li>Financial measures include sales amounts (CAL_FS_SALES, CAL_RX_SALES), budget amounts (FIN_BUDGET_AMOUNT, CAL_RX_BUDGET), forecast amounts (FIN_FCST_AMOUNT), last year amounts (FIN_LY_AMOUNT), and variance calculations comparing actual vs budget, forecast, and last year across both front store and pharmacy channels.</li>
-<li>Operational measures include script volumes (CAL_SCRIPTS_90AS3, SC_90AS1_BUD, SC_90AS1_FCT, SC_90AS1_FLASH, SC_90AS1_LY), SKF quantities (SKF_BUDGET_QTY, SKF_FCST_QTY, SKF_LY_QTY), and comparable store metrics (CAL_COMP_FS_SALESAMOUNT, CAL_COMP_RX_SALESAMOUNT, CAL_COMP_BUDGET_90AS3, CAL_COMP_FLASH_90AS3).</li>
-<li>The view supports drill-down analysis through two hierarchies: HIER_REGION (Division → Region → District → Store) and HIER_MARKET (Market → Store), enabling users to analyze performance at different organizational levels.</li>
-<li>The output aligns with weekly flash reporting business requirements, providing executives and managers with timely performance insights for decision-making, variance analysis, and trend identification across the retail pharmacy network.</li>
-<li>The view is designed for consumption via SAP Analytics Cloud, BusinessObjects, BEx Analyzer, Analysis for Office, or direct SQL/OData queries from reporting applications requiring aggregated weekly flash report data.</li>
+<li>The calculation view produces a comprehensive weekly flash report dataset with 82 attributes and 44 measures covering front store and pharmacy operations across organizational hierarchies.</li>
+<li>Key output measures include FS Sales Amount, RX Sales Amount, Budget Amounts, Forecast Amounts, Last Year Amounts, Script quantities (90as3 and 90as1), variance calculations (budget, forecast, and LY variances for both FS and RX), and comparable store metrics.</li>
+<li>The view supports hierarchical reporting through two predefined hierarchies: Region Hierarchy (Division → Region → District → Store) and Market-Store Hierarchy (Report Market → Store), enabling drill-down analysis at multiple organizational levels.</li>
+<li>Output data is consumed through SAP Analytics Cloud, BEx Analyzer, Analysis for Office, or direct SQL queries for executive flash reporting, performance variance analysis, and comparative store analysis.</li>
+<li>The view enables business users to analyze weekly performance against budget, forecast, and prior year across multiple dimensions including geography, market segments, store types (FS/RX flags), and emerging market indicators.</li>
 </ul>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">8. API Cost Calculations</h3>
 
-API COST : 0.2891 USD
+API COST : 0.0000 USD
