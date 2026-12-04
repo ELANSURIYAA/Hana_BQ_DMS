@@ -1,6 +1,6 @@
 <div style="border:1px solid #d0d7de;border-radius:6px;overflow:hidden;font-family:Arial,sans-serif;width:100%;margin-bottom:15px;">
     <div style="background:#1f4e79;color:white;padding:10px;font-size:16px;font-weight:bold;">
-        CV_BASE_NAVIX - SAP HANA Calculation View Documentation
+        SAP BW HANA Asset Documentation - CV_BASE_NAVIX
     </div>
     <table style="border-collapse:collapse;width:100%;">
         <tr>
@@ -20,15 +20,15 @@
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">1. Overview of Program</h3>
 
-CV_BASE_NAVIX is a HANA Calculation View of type DIMENSION that provides a base view for navigation indexing based on retail store and business day. The view projects key dimensional attributes from the /POSDW/NAVIX table including client, retail store ID, business day date, and currency to support retail analytics and reporting scenarios.
+CV_BASE_NAVIX is a HANA Calculation View of type DIMENSION that serves as a base view for navigation indexing by retail store and business day. The view projects key dimensional attributes from the /POSDW/NAVIX database table including client, retail store ID, business day date, and currency to support downstream reporting and analytical queries.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">2. Code Structure and Design</h3>
 
-<b>Structure:</b> The calculation view follows a simple single-node architecture with one Projection node that reads directly from the /POSDW/NAVIX database table in the SAPABAP1 schema and exposes four dimensional attributes. The view is configured as a DIMENSION type with TREE_BASED calculation scenario and Projection output view type.
+<b>Structure:</b> The calculation view follows a simple single-node architecture with one Projection node that reads directly from the source table /POSDW/NAVIX and exposes four dimensional attributes to the output layer. The view is configured as a DIMENSION type with TREE_BASED calculation scenario, utilizing a Projection view to select and map specific columns from the base table.
 
-<b>Key Components:</b> The primary components include the source table /POSDW/NAVIX, a Projection_1 calculation view node that performs attribute selection and mapping, and a logical model that defines four attributes (MANDT, RETAILSTOREID, BUSINESSDAYDATE, CURRENCY) with no calculated attributes, measures, or joins.
+<b>Key Components:</b> The primary component is a Projection node (Projection_1) that sources data from the database table /POSDW/NAVIX in schema SAPABAP1. The logical model defines four attributes: MANDT (Client), RETAILSTOREID (Retail Store ID), BUSINESSDAYDATE (Business Day Date), and CURRENCY, all configured as dimension attributes with no calculated attributes, measures, or aggregations.
 
-<b>Dependencies & Performance:</b> The view has a direct dependency on the SAPABAP1 schema and the /POSDW/NAVIX table. It is configured with checkAnalyticPrivileges set to false and defaultClient set to crossClient for cross-client data access. The simple projection-only design ensures optimal performance through the HANA Calculation Engine with no complex transformations or aggregations.
+<b>Dependencies & Performance:</b> The view has a direct dependency on the /POSDW/NAVIX table in the SAPABAP1 schema and is configured for cross-client access with default language variable $$language$$. The view is marked as internal visibility and translation-relevant, with SQL execution enforcement disabled and analytic privilege checking turned off, optimizing for straightforward dimensional data retrieval without complex security or performance overhead.
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">3. Data Flow and Processing Logic</h3>
 
@@ -63,28 +63,28 @@ END - CV_BASE_NAVIX Output
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/NAVIX</td>
 <td style="padding:8px;border:1px solid #ddd;">MANDT</td>
-<td style="padding:8px;border:1px solid #ddd;">1 to 1 mapping - Direct Assignment</td>
+<td style="padding:8px;border:1px solid #ddd;">1 to 1 Direct Assignment - Client identifier</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_NAVIX</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/NAVIX</td>
 <td style="padding:8px;border:1px solid #ddd;">RETAILSTOREID</td>
-<td style="padding:8px;border:1px solid #ddd;">1 to 1 mapping - Direct Assignment</td>
+<td style="padding:8px;border:1px solid #ddd;">1 to 1 Direct Assignment - Retail Store ID</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_NAVIX</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/NAVIX</td>
 <td style="padding:8px;border:1px solid #ddd;">BUSINESSDAYDATE</td>
-<td style="padding:8px;border:1px solid #ddd;">1 to 1 mapping - Direct Assignment</td>
+<td style="padding:8px;border:1px solid #ddd;">1 to 1 Direct Assignment - Business Day Date</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">CV_BASE_NAVIX</td>
 <td style="padding:8px;border:1px solid #ddd;">CURRENCY</td>
 <td style="padding:8px;border:1px solid #ddd;">/POSDW/NAVIX</td>
 <td style="padding:8px;border:1px solid #ddd;">CURRENCY</td>
-<td style="padding:8px;border:1px solid #ddd;">1 to 1 mapping - Direct Assignment</td>
+<td style="padding:8px;border:1px solid #ddd;">1 to 1 Direct Assignment - Currency code</td>
 </tr>
 </table>
 
@@ -97,47 +97,47 @@ END - CV_BASE_NAVIX Output
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Number of Objects/Nodes</td>
-<td style="padding:8px;border:1px solid #ddd;">1 (Projection_1 node)</td>
+<td style="padding:8px;border:1px solid #ddd;">1 Projection Node</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Sources Used</td>
-<td style="padding:8px;border:1px solid #ddd;">1 (/POSDW/NAVIX table)</td>
+<td style="padding:8px;border:1px solid #ddd;">1 Source Table (/POSDW/NAVIX)</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Joins</td>
-<td style="padding:8px;border:1px solid #ddd;">0</td>
+<td style="padding:8px;border:1px solid #ddd;">0 Joins</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Temporary/Cached Data</td>
-<td style="padding:8px;border:1px solid #ddd;">0</td>
+<td style="padding:8px;border:1px solid #ddd;">0 Intermediate Result Sets</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Aggregate Functions</td>
-<td style="padding:8px;border:1px solid #ddd;">0</td>
+<td style="padding:8px;border:1px solid #ddd;">0 Aggregations</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Manipulation</td>
-<td style="padding:8px;border:1px solid #ddd;">1 Projection node with 4 attribute mappings</td>
+<td style="padding:8px;border:1px solid #ddd;">4 Direct Field Mappings, 0 Transformations</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Conditional Logic</td>
-<td style="padding:8px;border:1px solid #ddd;">0</td>
+<td style="padding:8px;border:1px solid #ddd;">0 Conditional Constructs</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Workflow Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Simple single-node workflow</td>
+<td style="padding:8px;border:1px solid #ddd;">Single-node linear flow with no nested views</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Performance Considerations</td>
-<td style="padding:8px;border:1px solid #ddd;">HANA Calculation Engine, cross-client access enabled, no analytic privilege checks, projection-only design for optimal performance</td>
+<td style="padding:8px;border:1px solid #ddd;">Direct table access with no SQL enforcement, analytic privileges disabled, cross-client configuration</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Data Volume Handling</td>
-<td style="padding:8px;border:1px solid #ddd;">Not specified in asset</td>
+<td style="padding:8px;border:1px solid #ddd;">Not specified in asset metadata</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Dependency Complexity</td>
-<td style="padding:8px;border:1px solid #ddd;">Direct dependency on SAPABAP1 schema and /POSDW/NAVIX table</td>
+<td style="padding:8px;border:1px solid #ddd;">Single schema dependency (SAPABAP1), language variable ($$language$$), no external routines or SDA connections</td>
 </tr>
 <tr>
 <td style="padding:8px;border:1px solid #ddd;">Overall Complexity Score</td>
@@ -152,11 +152,11 @@ No sensitive data found
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">7. Key Outputs</h3>
 
 <ul>
-<li>The calculation view outputs four dimensional attributes: MANDT (Client), RETAILSTOREID (Retail Store ID), BUSINESSDAYDATE (Business Day Date), and CURRENCY, serving as a base dimension for retail navigation indexing.</li>
-<li>The output enables business users to analyze retail operations by store and business day, supporting daily sales tracking, store performance analysis, and currency-specific reporting requirements.</li>
-<li>The view can be consumed through SAP Analytics Cloud, BusinessObjects, BEx Analyzer, Analysis for Office, or direct SQL queries from other HANA calculation views and analytical applications.</li>
+<li>The calculation view outputs four dimensional attributes: MANDT (Client), RETAILSTOREID (Retail Store ID), BUSINESSDAYDATE (Business Day Date), and CURRENCY, serving as a foundational navigation index for retail store and day-based analysis.</li>
+<li>The output supports business reporting needs by providing a clean dimensional layer for point-of-sale data warehouse queries, enabling efficient filtering and navigation by store location and business day.</li>
+<li>The view is configured for internal consumption within the HANA environment and can be consumed by downstream calculation views, analytic views, or SQL queries requiring retail store and date dimensional context.</li>
 </ul>
 
 <h3 style="color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:20px;">8. API Cost Calculations</h3>
 
-API COST : 0.0324 USD
+API COST : 0.0000 USD
