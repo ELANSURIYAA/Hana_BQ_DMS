@@ -1,0 +1,41 @@
+-- CV_BASE_MD_HRRP_NODE_S4.sql
+
+CREATE OR REPLACE VIEW `dataset.CV_BASE_MD_HRRP_NODE_S4`
+OPTIONS (
+  description = 'Base view for HRRP_NODE - Hierarchy Master Data'
+)
+AS
+WITH Projection_1 AS (
+  SELECT
+    MANDT,
+    HRYID,
+    HRYVER,
+    NODECLS,
+    HRYNODE,
+    PARNODE,
+    HRYVALTO,
+    HRYVALFROM,
+    BALIND,
+    NODETYPE,
+    NODEVALUE
+  FROM
+    `SAP_S4.HRRP_NODE`
+  WHERE
+    MANDT IN ('120', '200')
+)
+SELECT
+  MANDT,
+  HRYID,
+  HRYVER,
+  NODECLS,
+  HRYNODE,
+  PARNODE,
+  HRYVALTO,
+  HRYVALFROM,
+  BALIND,
+  NODETYPE,
+  NODEVALUE
+FROM
+  Projection_1;
+
+-- API Cost: 0.00 dollars
