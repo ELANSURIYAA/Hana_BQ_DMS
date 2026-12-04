@@ -1,0 +1,312 @@
+-- File: Weekly_Snapshot_DS05.sql
+
+-- NOTE: Input parameters IP_VERSION and IP_FC_COUNT are not directly supported in BigQuery views; consider converting to a table function or parameterized procedure
+-- NOTE: The scalar function CVS_FRIP.Composite.Master::SFN_FC_FLAG is referenced but not converted; replace with equivalent logic or a BigQuery UDF
+CREATE OR REPLACE VIEW `CVS_FRIP.CV_BASE_FIN_WEEKLY_BUDGET_S4` AS
+WITH
+  Frozen_Cube AS (
+    SELECT
+      FISCPER,
+      FISCVARNT,
+      _BIC_ZIO_SWEEK,
+      FISCYEAR,
+      FISCPER3,
+      _B631_S_CHRTACCT,
+      _B631_S_GL_ACCT,
+      _B631_S_CO_AREA,
+      _BIC_ZIO_CMPCD,
+      _B631_S_PROFTCTR,
+      _B631_S_COSTCNTR,
+      _B631_S_FUNCAREA,
+      _BIC_ZIO_VER,
+      _BIC_ZIO_SAUDT,
+      MANDT,
+      _BIC_ZWWPC_PA1,
+      _BIC_ZWWSC_PA1,
+      RECORDMODE,
+      CURRENCY,
+      _B631_S_AMOUNT,
+      _BIC_ZIO_AMT
+    FROM
+      `CVS_FRIP.AZSRP_DS052_VT_S4`
+    WHERE
+      MANDT IN ('110', '200')
+      -- NOTE: IP_FC_COUNT parameter placeholder; replace with actual parameter or constant
+      AND ('IP_FC_COUNT_VALUE' != '0')
+  ),
+  Live_Cube AS (
+    SELECT
+      FISCPER,
+      FISCVARNT,
+      _BIC_ZIO_SWEEK,
+      FISCYEAR,
+      FISCPER3,
+      _B631_S_CHRTACCT,
+      _B631_S_GL_ACCT,
+      _B631_S_CO_AREA,
+      _BIC_ZIO_CMPCD,
+      _BIC_ZIO_PCTR AS _B631_S_PROFTCTR,
+      _BIC_ZIO_CCTR AS _B631_S_COSTCNTR,
+      _B631_S_FUNCAREA,
+      _BIC_ZIO_VER,
+      _BIC_ZIO_SAUDT,
+      MANDT,
+      _BIC_ZWWPC_PA1,
+      _BIC_ZWWSC_PA1,
+      RECORDMODE,
+      CURRENCY,
+      _B631_S_AMOUNT,
+      _BIC_ZIO_AMT
+    FROM
+      `CVS_FRIP.AZSRP_DS041_VT_S4`
+    WHERE
+      MANDT IN ('110', '200')
+      -- NOTE: IP_FC_COUNT parameter placeholder; replace with actual parameter or constant
+      AND ('IP_FC_COUNT_VALUE' = '0')
+  ),
+  Union_1 AS (
+    SELECT
+      FISCPER,
+      FISCVARNT,
+      _BIC_ZIO_SWEEK,
+      FISCYEAR,
+      FISCPER3,
+      _B631_S_CHRTACCT,
+      _B631_S_GL_ACCT,
+      _B631_S_CO_AREA,
+      _BIC_ZIO_CMPCD,
+      _B631_S_PROFTCTR,
+      _B631_S_COSTCNTR,
+      _B631_S_FUNCAREA,
+      _BIC_ZIO_VER,
+      _BIC_ZIO_SAUDT,
+      MANDT,
+      _BIC_ZWWPC_PA1,
+      _BIC_ZWWSC_PA1,
+      RECORDMODE,
+      CURRENCY,
+      _B631_S_AMOUNT AS _B631_S_AMOUNT_DUMMY,
+      _BIC_ZIO_AMT,
+      'FC' AS FLAG
+    FROM
+      Frozen_Cube
+    UNION ALL
+    SELECT
+      FISCPER,
+      FISCVARNT,
+      _BIC_ZIO_SWEEK,
+      FISCYEAR,
+      FISCPER3,
+      _B631_S_CHRTACCT,
+      _B631_S_GL_ACCT,
+      _B631_S_CO_AREA,
+      _BIC_ZIO_CMPCD,
+      _B631_S_PROFTCTR,
+      _B631_S_COSTCNTR,
+      _B631_S_FUNCAREA,
+      _BIC_ZIO_VER,
+      _BIC_ZIO_SAUDT,
+      MANDT,
+      _BIC_ZWWPC_PA1,
+      _BIC_ZWWSC_PA1,
+      RECORDMODE,
+      CURRENCY,
+      _B631_S_AMOUNT AS _B631_S_AMOUNT_DUMMY,
+      _BIC_ZIO_AMT,
+      'LC' AS FLAG
+    FROM
+      Live_Cube
+  ),
+  RES_AMOUNT_LC AS (
+    SELECT
+      FISCPER,
+      FISCVARNT,
+      _BIC_ZIO_SWEEK,
+      FISCYEAR,
+      FISCPER3,
+      _B631_S_CHRTACCT,
+      _B631_S_GL_ACCT,
+      _B631_S_CO_AREA,
+      _BIC_ZIO_CMPCD,
+      _B631_S_PROFTCTR,
+      _B631_S_COSTCNTR,
+      _B631_S_FUNCAREA,
+      _BIC_ZIO_VER,
+      _BIC_ZIO_SAUDT,
+      MANDT,
+      _BIC_ZWWPC_PA1,
+      _BIC_ZWWSC_PA1,
+      RECORDMODE,
+      CURRENCY,
+      FLAG,
+      SUM(_B631_S_AMOUNT_DUMMY) AS RES_AMOUNT_LC
+    FROM
+      Union_1
+    WHERE
+      FLAG = 'LC'
+    GROUP BY
+      FISCPER,
+      FISCVARNT,
+      _BIC_ZIO_SWEEK,
+      FISCYEAR,
+      FISCPER3,
+      _B631_S_CHRTACCT,
+      _B631_S_GL_ACCT,
+      _B631_S_CO_AREA,
+      _BIC_ZIO_CMPCD,
+      _B631_S_PROFTCTR,
+      _B631_S_COSTCNTR,
+      _B631_S_FUNCAREA,
+      _BIC_ZIO_VER,
+      _BIC_ZIO_SAUDT,
+      MANDT,
+      _BIC_ZWWPC_PA1,
+      _BIC_ZWWSC_PA1,
+      RECORDMODE,
+      CURRENCY,
+      FLAG
+  ),
+  RES_AMOUNT_FC AS (
+    SELECT
+      FISCPER,
+      FISCVARNT,
+      _BIC_ZIO_SWEEK,
+      FISCYEAR,
+      FISCPER3,
+      _B631_S_CHRTACCT,
+      _B631_S_GL_ACCT,
+      _B631_S_CO_AREA,
+      _BIC_ZIO_CMPCD,
+      _B631_S_PROFTCTR,
+      _B631_S_COSTCNTR,
+      _B631_S_FUNCAREA,
+      _BIC_ZIO_VER,
+      _BIC_ZIO_SAUDT,
+      MANDT,
+      _BIC_ZWWPC_PA1,
+      _BIC_ZWWSC_PA1,
+      RECORDMODE,
+      CURRENCY,
+      FLAG,
+      SUM(_B631_S_AMOUNT_DUMMY) AS RES_AMOUNT_FC
+    FROM
+      Union_1
+    WHERE
+      FLAG = 'FC'
+    GROUP BY
+      FISCPER,
+      FISCVARNT,
+      _BIC_ZIO_SWEEK,
+      FISCYEAR,
+      FISCPER3,
+      _B631_S_CHRTACCT,
+      _B631_S_GL_ACCT,
+      _B631_S_CO_AREA,
+      _BIC_ZIO_CMPCD,
+      _B631_S_PROFTCTR,
+      _B631_S_COSTCNTR,
+      _B631_S_FUNCAREA,
+      _BIC_ZIO_VER,
+      _BIC_ZIO_SAUDT,
+      MANDT,
+      _BIC_ZWWPC_PA1,
+      _BIC_ZWWSC_PA1,
+      RECORDMODE,
+      CURRENCY,
+      FLAG
+  )
+SELECT
+  u.FISCPER,
+  u.FISCVARNT,
+  u._BIC_ZIO_SWEEK,
+  u.FISCYEAR,
+  u.FISCPER3,
+  u._B631_S_CHRTACCT,
+  u._B631_S_GL_ACCT,
+  u._B631_S_CO_AREA,
+  u._BIC_ZIO_CMPCD,
+  u._B631_S_PROFTCTR,
+  u._B631_S_COSTCNTR,
+  u._B631_S_FUNCAREA,
+  u._BIC_ZIO_VER,
+  u._BIC_ZIO_SAUDT,
+  u.MANDT,
+  u._BIC_ZWWPC_PA1,
+  u._BIC_ZWWSC_PA1,
+  u.RECORDMODE,
+  u.CURRENCY,
+  SUM(u._B631_S_AMOUNT_DUMMY) AS _B631_S_AMOUNT_DUMMY,
+  SUM(u._BIC_ZIO_AMT) AS _BIC_ZIO_AMT,
+  SUM(lc.RES_AMOUNT_LC) AS RES_AMOUNT_LC,
+  SUM(fc.RES_AMOUNT_FC) AS RES_AMOUNT_FC,
+  IF(SUM(fc.RES_AMOUNT_FC) IS NULL, SUM(lc.RES_AMOUNT_LC), SUM(fc.RES_AMOUNT_FC)) AS _B631_S_AMOUNT,
+  u.FLAG
+FROM
+  Union_1 u
+LEFT JOIN
+  RES_AMOUNT_LC lc
+ON
+  u.FISCPER = lc.FISCPER
+  AND u.FISCVARNT = lc.FISCVARNT
+  AND u._BIC_ZIO_SWEEK = lc._BIC_ZIO_SWEEK
+  AND u.FISCYEAR = lc.FISCYEAR
+  AND u.FISCPER3 = lc.FISCPER3
+  AND u._B631_S_CHRTACCT = lc._B631_S_CHRTACCT
+  AND u._B631_S_GL_ACCT = lc._B631_S_GL_ACCT
+  AND u._B631_S_CO_AREA = lc._B631_S_CO_AREA
+  AND u._BIC_ZIO_CMPCD = lc._BIC_ZIO_CMPCD
+  AND u._B631_S_PROFTCTR = lc._B631_S_PROFTCTR
+  AND u._B631_S_COSTCNTR = lc._B631_S_COSTCNTR
+  AND u._B631_S_FUNCAREA = lc._B631_S_FUNCAREA
+  AND u._BIC_ZIO_VER = lc._BIC_ZIO_VER
+  AND u._BIC_ZIO_SAUDT = lc._BIC_ZIO_SAUDT
+  AND u.MANDT = lc.MANDT
+  AND u._BIC_ZWWPC_PA1 = lc._BIC_ZWWPC_PA1
+  AND u._BIC_ZWWSC_PA1 = lc._BIC_ZWWSC_PA1
+  AND u.RECORDMODE = lc.RECORDMODE
+  AND u.CURRENCY = lc.CURRENCY
+LEFT JOIN
+  RES_AMOUNT_FC fc
+ON
+  u.FISCPER = fc.FISCPER
+  AND u.FISCVARNT = fc.FISCVARNT
+  AND u._BIC_ZIO_SWEEK = fc._BIC_ZIO_SWEEK
+  AND u.FISCYEAR = fc.FISCYEAR
+  AND u.FISCPER3 = fc.FISCPER3
+  AND u._B631_S_CHRTACCT = fc._B631_S_CHRTACCT
+  AND u._B631_S_GL_ACCT = fc._B631_S_GL_ACCT
+  AND u._B631_S_CO_AREA = fc._B631_S_CO_AREA
+  AND u._BIC_ZIO_CMPCD = fc._BIC_ZIO_CMPCD
+  AND u._B631_S_PROFTCTR = fc._B631_S_PROFTCTR
+  AND u._B631_S_COSTCNTR = fc._B631_S_COSTCNTR
+  AND u._B631_S_FUNCAREA = fc._B631_S_FUNCAREA
+  AND u._BIC_ZIO_VER = fc._BIC_ZIO_VER
+  AND u._BIC_ZIO_SAUDT = fc._BIC_ZIO_SAUDT
+  AND u.MANDT = fc.MANDT
+  AND u._BIC_ZWWPC_PA1 = fc._BIC_ZWWPC_PA1
+  AND u._BIC_ZWWSC_PA1 = fc._BIC_ZWWSC_PA1
+  AND u.RECORDMODE = fc.RECORDMODE
+  AND u.CURRENCY = fc.CURRENCY
+GROUP BY
+  u.FISCPER,
+  u.FISCVARNT,
+  u._BIC_ZIO_SWEEK,
+  u.FISCYEAR,
+  u.FISCPER3,
+  u._B631_S_CHRTACCT,
+  u._B631_S_GL_ACCT,
+  u._B631_S_CO_AREA,
+  u._BIC_ZIO_CMPCD,
+  u._B631_S_PROFTCTR,
+  u._B631_S_COSTCNTR,
+  u._B631_S_FUNCAREA,
+  u._BIC_ZIO_VER,
+  u._BIC_ZIO_SAUDT,
+  u.MANDT,
+  u._BIC_ZWWPC_PA1,
+  u._BIC_ZWWSC_PA1,
+  u.RECORDMODE,
+  u.CURRENCY,
+  u.FLAG;
+
+-- API Cost: $0.00
