@@ -1,10 +1,4 @@
--- File: CV_COMP_MD_COMPFL_STATIC.sql
-
-CREATE OR REPLACE VIEW `dataset.CV_COMP_MD_COMPFL_STATIC`
-OPTIONS (
-  description = 'Wrapper View on Snapshot Table for Store Profile - Comp Flag'
-)
-AS
+CREATE OR REPLACE VIEW `dataset.CV_COMP_MD_COMPFL_STATIC` AS
 WITH Projection_1 AS (
   SELECT
     MANDT,
@@ -40,4 +34,4 @@ SELECT
 FROM
   Projection_1;
 
--- API Cost: $0.00
+-- API Cost: 0.00 dollars
