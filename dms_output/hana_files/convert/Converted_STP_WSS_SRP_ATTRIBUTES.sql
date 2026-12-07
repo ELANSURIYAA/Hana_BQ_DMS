@@ -6,8 +6,8 @@ BEGIN
   DECLARE V_LY_WEEK STRING;
 
   -- Initialize V_WEEK to prior week
-  -- NOTE: Scalar function converted to procedure call; assign result to V_WEEK
-  CALL `CVS_FRIP.SFN_PRIOR_FISCAL_WEEK`(V_WEEK);
+  -- NOTE: User defined function call needs to be converted to BigQuery equivalent
+  SET V_WEEK = (SELECT `CVS_FRIP.SFN_PRIOR_FISCAL_WEEK`());
 
   -- Delete data from tables
   DELETE FROM `CVS_FRIP.TBL_WSS_SRP_ATTR_ACT` WHERE TRUE;
@@ -91,7 +91,7 @@ BEGIN
     SNAPSHOT_CREATED_BY
   )
   -- NOTE: _SYS_BIC calculation view reference converted to BigQuery view
-  SELECT
+  SELECT 
     MANDT,
     STRNUM,
     PRCTR,
@@ -205,11 +205,11 @@ BEGIN
   FROM `CVS_FRIP.CV_BASE_MD_COMPFL_S4`
   WHERE ZWEEK = V_WEEK;
 
-  -- NOTE: Final result of procedure converted to SELECT
+  -- NOTE: Procedure result output as final SELECT
   SELECT CONCAT('Store attribute table loaded & Comp Flag table loaded for ', V_WEEK) AS Summary;
 
 EXCEPTION WHEN ERROR THEN
-  RAISE USING MESSAGE = @@error.message;
+  RAISE;
 END;
 
 -- API Cost: $0.00
