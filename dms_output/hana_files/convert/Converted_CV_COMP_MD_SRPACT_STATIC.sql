@@ -1,4 +1,5 @@
--- NOTE: Calculation view converted to BigQuery view; source is CVS_FRIP.Table::TBL_WSS_SRP_ATTR_ACT
+-- File: CV_COMP_MD_SRPACT_STATIC.sql
+
 CREATE OR REPLACE VIEW `dataset.CV_COMP_MD_SRPACT_STATIC`
 OPTIONS (
   description = 'Wrapper View on Snapshot Table for Store Profile - Attributes Actuals'
@@ -81,7 +82,8 @@ WITH Projection_1 AS (
     RX_AREA_CODE,
     RX_REGION_CODE,
     RX_DISTRICT_CODE
-  FROM `dataset.TBL_WSS_SRP_ATTR_ACT`
+  FROM
+    `dataset.TBL_WSS_SRP_ATTR_ACT`
 )
 SELECT
   MANDT,
@@ -159,6 +161,7 @@ SELECT
   RX_AREA_CODE,
   RX_REGION_CODE,
   RX_DISTRICT_CODE
-FROM Projection_1;
+FROM
+  Projection_1;
 
--- API Cost: $0.00
+-- API Cost: 0.00 dollars
