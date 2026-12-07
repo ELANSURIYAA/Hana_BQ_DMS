@@ -1,10 +1,6 @@
 -- CV_BASE_MD_HRRP_NODE_S4.sql
 
-CREATE OR REPLACE VIEW `dataset.CV_BASE_MD_HRRP_NODE_S4`
-OPTIONS (
-  description = 'Base view for HRRP_NODE - Hierarchy Master Data'
-)
-AS
+CREATE OR REPLACE VIEW `dataset.CV_BASE_MD_HRRP_NODE_S4` AS
 WITH Projection_1 AS (
   SELECT
     MANDT,
